@@ -6,12 +6,10 @@
 >
 
   <!-- SECTION TITLE -->
-
   <div
     v-if="localContent.title"
     class="text-center mb-8"
   >
-
     <h2
       class="text-3xl font-bold"
       :style="{
@@ -20,7 +18,6 @@
     >
       {{ localContent.title }}
     </h2>
-
     <p
       v-if="localContent.description"
       class="mt-2"
@@ -30,116 +27,270 @@
     >
       {{ localContent.description }}
     </p>
-
   </div>
 
   <!-- CARDS -->
-
-<v-row
-  v-if="
-    localContent.cards.length > 0
-  "
+  <v-row
+    v-if="localContent.cards.length > 0"
     justify="center"
-
->
-
+  >
     <v-col
-
       v-for="(card,index) in localContent.cards"
-
       :key="index"
-
       cols="12"
-
       :md="columnWidth"
     >
 
-      <v-card
-        :variant="localContent.variant"
-        :rounded="
-          localContent.rounded
-            ? 'lg'
-            : 0
+<v-card
+  :variant="localContent.variant"
+  :rounded="
+    localContent.rounded
+      ? 'lg'
+      : 0
+  "
+  :elevation="
+    localContent.elevation
+  "
+  class="h-full"
+  :style="{
+    backgroundColor:
+      localContent.cardColor,
+    border:
+      localContent.showBorder
+        ? undefined
+        : 'none',
+    minHeight:
+      cardMinHeight
+  }"
+>
+
+  <!-- TOP IMAGE -->
+
+  <template
+    v-if="
+      card.imagePosition === 'top'
+    "
+  >
+
+    <v-img
+      v-if="card.image"
+      :src="card.image"
+      :height="card.imageHeight"
+      cover
+    />
+
+    <v-card-title
+      :style="{
+        textAlign:
+          localContent.headerAlignment
+      }"
+      :class="[
+        'd-flex',
+        'flex-column',
+        headerAlignmentClass
+      ]"
+    >
+
+      <v-icon
+        v-if="card.icon"
+        class="mb-3"
+        :size="
+          localContent.iconSize
         "
-        :elevation="
-          localContent.elevation
-        "
-        class="h-full"
         :style="{
-          backgroundColor:
-            localContent.cardColor,
-          border:
-            localContent.showBorder
-              ? undefined
-              : 'none',
-          minHeight:
-            cardMinHeight
+          color:
+            card.iconColor
         }"
       >
+        {{ card.icon }}
+      </v-icon>
 
-        <!-- TITLE -->
+      <div
+        v-if="card.title"
+        :style="{
+          color:
+            localContent.cardTitleColor
+        }"
+      >
+        {{ card.title }}
+      </div>
+
+    </v-card-title>
+
+    <v-card-subtitle
+      v-if="card.subtitle"
+      :style="{
+        textAlign:
+          localContent.headerAlignment
+      }"
+    >
+      {{ card.subtitle }}
+    </v-card-subtitle>
+
+    <v-card-text
+      :style="{
+        color:
+          localContent.cardTextColor
+      }"
+    >
+      <div
+        class="card-html"
+        v-html="card.text"
+      />
+    </v-card-text>
+
+  </template>
+
+  <!-- LEFT / RIGHT IMAGE -->
+
+  <template
+    v-else
+  >
+
+    <div
+      class="d-flex"
+    >
+
+      <!-- LEFT IMAGE -->
+
+      <template
+        v-if="
+          card.imagePosition === 'left'
+        "
+      >
+
+        <div
+          :style="{width: card.imageWidth + '%'}"
+        >
+          <v-img
+            v-if="card.image"
+            :src="card.image"
+            :height="card.imageHeight"
+            cover
+          />
+        </div>
+
+      </template>
+
+      <!-- CONTENT -->
+
+      <div
+        class="flex-grow-1"
+      >
+
         <v-card-title
-          :style="{textAlign:localContent.headerAlignment}"
+          :style="{
+            textAlign:
+              localContent.headerAlignment
+          }"
           :class="[
             'd-flex',
             'flex-column',
             headerAlignmentClass
           ]"
         >
+
           <v-icon
             v-if="card.icon"
             class="mb-3"
-              :size="localContent.iconSize"
-              :style="{color:card.iconColor}"
+            :size="
+              localContent.iconSize
+            "
+            :style="{
+              color:
+                card.iconColor
+            }"
           >
             {{ card.icon }}
           </v-icon>
+
           <div
             v-if="card.title"
-            :style="{color:localContent.cardTitleColor}"
+            :style="{
+              color:
+                localContent.cardTitleColor
+            }"
           >
             {{ card.title }}
           </div>
+
         </v-card-title>
 
-        <!-- SUBTITLE -->
         <v-card-subtitle
           v-if="card.subtitle"
-          :style="{textAlign:localContent.headerAlignment}"
+          :style="{
+            textAlign:
+              localContent.headerAlignment
+          }"
         >
           {{ card.subtitle }}
         </v-card-subtitle>
 
-        <!-- TEXT -->
         <v-card-text
           :style="{
             color:
               localContent.cardTextColor
           }"
         >
-          <div   class="card-html" v-html="card.text" />
+          <div
+            class="card-html"
+            v-html="card.text"
+          />
         </v-card-text>
 
-        <!-- ACTION -->
-        <template
-          v-if="
-            card.buttonText &&
-            card.buttonUrl
-          "
-          #actions
+      </div>
+
+      <!-- RIGHT IMAGE -->
+
+      <template
+        v-if="
+          card.imagePosition === 'right'
+        "
+      >
+
+        <div
+          :style="{width: card.imageWidth + '%'}"
         >
 
-          <v-btn
-            :to="card.buttonUrl"
-            :color="localContent.buttonColor"
-            :variant="localContent.buttonVariant"
-          >
-            {{ card.buttonText }}
-          </v-btn>
+          <v-img
+            v-if="card.image"
+            :src="card.image"
+            :height="card.imageHeight"
+            cover
+          />
+        </div>
 
-        </template>
+      </template>
 
-      </v-card>
+    </div>
+
+  </template>
+
+  <!-- BUTTON -->
+
+  <template
+    v-if="
+      card.buttonText &&
+      card.buttonUrl
+    "
+    #actions
+  >
+
+    <v-btn
+      :to="card.buttonUrl"
+      :color="
+        localContent.buttonColor
+      "
+      :variant="
+        localContent.buttonVariant
+      "
+    >
+      {{ card.buttonText }}
+    </v-btn>
+
+  </template>
+
+</v-card>
 
     </v-col>
 
@@ -385,6 +536,37 @@
 
       <v-expansion-panel-text>
 
+        <v-text-field
+          v-model="card.image"
+          label="Kép URL"
+        />
+
+        <v-select
+          v-model="card.imagePosition"
+          :items="[
+            'top',
+            'left',
+            'right'
+          ]"
+          label="Kép pozíció"
+        />
+
+        <v-slider
+          v-model="card.imageHeight"
+          min="100"
+          max="500"
+          step="10"
+          label="Kép magasság"
+        />
+
+        <v-slider
+          v-model="card.imageWidth"
+          min="20"
+          max="70"
+          step="5"
+          label="Kép szélesség (%)"
+        />
+
         <div class="mb-4">
           <label
             class="
@@ -571,7 +753,16 @@ const props = defineProps<{
 
 const editMode = ref(false)
 
+type ImagePosition =
+  | 'top'
+  | 'left'
+  | 'right'
+
 type Card = {
+  image: string
+  imageHeight: number
+  imageWidth: number
+  imagePosition: ImagePosition
   title: string
   subtitle: string
   text: string
@@ -628,6 +819,33 @@ type CardsSectionContent = {
   cardHeight: CardSize['height']
   iconSize: number
   headerAlignment: HorizontalAlignment
+}
+
+function normalizeCard(card: Partial<Card> = {}): Card {
+  return {
+    image:
+      card.image || '',
+    imageHeight:
+      card.imageHeight ?? 200,
+    imageWidth:
+      card.imageWidth ?? 30,
+    imagePosition:
+      card.imagePosition || 'top',
+    title:
+      card.title || '',
+    subtitle:
+      card.subtitle || '',
+    text:
+      card.text || '',
+    icon:
+      card.icon || '',
+    iconColor:
+      card.iconColor || '#000000',
+    buttonText:
+      card.buttonText || '',
+    buttonUrl:
+      card.buttonUrl || ''
+  }
 }
 
 const localContent =
@@ -688,8 +906,7 @@ watch(
         value.buttonColor || 'primary',
       buttonVariant:
         value.buttonVariant || 'flat',
-      cards:
-        value.cards || [],
+      cards:(value.cards || []).map(normalizeCard),
       cardWidth:
         value.cardWidth || 'auto',
       cardHeight:
@@ -733,86 +950,64 @@ const cardMinHeight =
 
 const columnWidth =
   computed(() => {
-
     const count =
       localContent.value.cards?.length || 1
-
     switch (
       localContent.value.cardWidth
     ) {
-
       case 'narrow':
-
         if (count === 1) {
           return 6
         }
-
         if (count === 2) {
           return 4
         }
-
         return 3
 
       case 'normal':
-
         if (count === 1) {
           return 8
         }
-
         if (count === 2) {
           return 6
         }
-
         return 4
 
       case 'wide':
-
         if (count === 1) {
           return 10
         }
-
         if (count === 2) {
           return 6
         }
-
         return 5
 
       case 'hero':
-
         return 12
 
       default:
-
         if (count === 1) {
           return 12
         }
-
         if (count === 2) {
           return 6
         }
-
         return 4
     }
-
 })
 
 const headerAlignmentClass =
   computed(() => {
-
     switch (
       localContent.value.headerAlignment
     ) {
-
       case 'center':
         return 'align-center'
-
       case 'right':
         return 'align-end'
-
       default:
         return 'align-start'
     }
-
 })
 
 function addCard() {
@@ -821,62 +1016,35 @@ function addCard() {
   ) {
     return
   }
-  localContent.value.cards.push({
-    title: '',
-    subtitle: '',
-    text: '',
-    icon: '',
-    iconColor: '#000000',
-    buttonText: '',
-    buttonUrl: ''
-  })
+  localContent.value.cards.push(normalizeCard())
 }
 
 function removeCard(index:number) {
-
   localContent.value.cards.splice(
     index,
     1
   )
-
 }
 
 async function saveContent() {
-
   try {
-
     await $fetch(
-
       `/api/content/${props.sectionKey}/${locale.value}`,
-
       {
-
         method: 'PUT',
-
         body: {
-
           ...props.content,
-
           ...localContent.value
-
         }
-
       }
-
     )
-
     editMode.value = false
-
   } catch (err) {
-
     console.error(err)
-
     alert(
       'Hiba a mentés során'
     )
-
   }
-
 }
 
 function cancelEdit() {
@@ -887,7 +1055,6 @@ function cancelEdit() {
 function resetContent() {
   const value =
     props.content || {}
-
   localContent.value = {
     title:
       value.title || '',
@@ -915,8 +1082,7 @@ function resetContent() {
       value.buttonColor || 'primary',
     buttonVariant:
       value.buttonVariant || 'flat',
-    cards:
-      value.cards || [],
+    cards:(value.cards || []).map(normalizeCard),
     cardWidth:
       value.cardWidth || 'auto',
     cardHeight:

@@ -39,6 +39,8 @@
   v-if="
     localContent.cards.length > 0
   "
+    justify="center"
+
 >
 
     <v-col
@@ -69,24 +71,32 @@
           border:
             localContent.showBorder
               ? undefined
-              : 'none'
+              : 'none',
+          minHeight:
+            cardMinHeight
         }"
       >
 
         <!-- TITLE -->
-        <v-card-title>
+        <v-card-title
+          :style="{textAlign:localContent.headerAlignment}"
+          :class="[
+            'd-flex',
+            'flex-column',
+            headerAlignmentClass
+          ]"
+        >
           <v-icon
             v-if="card.icon"
             class="mb-3"
+              :size="localContent.iconSize"
+              :style="{color:card.iconColor}"
           >
             {{ card.icon }}
           </v-icon>
           <div
             v-if="card.title"
-            :style="{
-              color:
-              localContent.cardTitleColor
-            }"
+            :style="{color:localContent.cardTitleColor}"
           >
             {{ card.title }}
           </div>
@@ -95,6 +105,7 @@
         <!-- SUBTITLE -->
         <v-card-subtitle
           v-if="card.subtitle"
+          :style="{textAlign:localContent.headerAlignment}"
         >
           {{ card.subtitle }}
         </v-card-subtitle>
@@ -239,6 +250,34 @@
     label="Keret megjelenítése"
   />
 
+  <v-select
+  v-model="
+    localContent.cardHeight
+  "
+  :items="[
+    'auto',
+    'small',
+    'medium',
+    'large',
+    'hero'
+  ]"
+  label="Minimális kártya magasság"
+/>
+
+<v-select
+  v-model="
+    localContent.cardWidth
+  "
+  :items="[
+    'auto',
+    'narrow',
+    'normal',
+    'wide',
+    'hero'
+  ]"
+  label="Kártya szélesség"
+/>
+
   <v-slider
     v-model="
       localContent.elevation
@@ -294,6 +333,24 @@
 
   </div>
 
+  <v-slider
+    v-model="localContent.iconSize"
+    min="16"
+    max="96"
+    step="2"
+    label="Ikon méret"
+  />
+
+  <v-select
+    v-model="localContent.headerAlignment"
+    :items="[
+      'left',
+      'center',
+      'right'
+    ]"
+    label="Ikon és cím igazítása"
+  />
+
   <!-- CARDS -->
 
   <v-divider
@@ -327,6 +384,23 @@
       </v-expansion-panel-title>
 
       <v-expansion-panel-text>
+
+        <div class="mb-4">
+          <label
+            class="
+              text-sm
+              font-medium
+              mb-2
+             block
+            "
+          >
+            Icon szín
+          </label>
+        <input
+          type="color"
+          v-model="card.iconColor"
+        />
+        </div>
 
         <v-text-field
           v-model="card.title"
@@ -502,6 +576,7 @@ type Card = {
   subtitle: string
   text: string
   icon: string
+  iconColor: string
   buttonText: string
   buttonUrl: string
 }
@@ -513,6 +588,26 @@ type VuetifyVariant =
   | 'outlined'
   | 'plain'
   | 'tonal'
+
+type CardSize = {
+  width:
+    | 'auto'
+    | 'narrow'
+    | 'normal'
+    | 'wide'
+    | 'hero'
+  height:
+    | 'auto'
+    | 'small'
+    | 'medium'
+    | 'large'
+    | 'hero'
+}
+
+type HorizontalAlignment = 
+  | 'left'
+  | 'center'
+  | 'right'
 
 type CardsSectionContent = {
   title: string
@@ -529,6 +624,10 @@ type CardsSectionContent = {
   buttonColor: string
   buttonVariant: VuetifyVariant
   cards: Card[]
+  cardWidth: CardSize['width']
+  cardHeight: CardSize['height']
+  iconSize: number
+  headerAlignment: HorizontalAlignment
 }
 
 const localContent =
@@ -546,7 +645,11 @@ const localContent =
   cardTextColor: '#555555',
   buttonColor: 'primary',
   buttonVariant: 'flat',
-  cards: [] as Card[]
+  cards: [] as Card[],
+  cardWidth: 'auto',
+  cardHeight: 'auto',
+  iconSize: 32,
+  headerAlignment: 'left'
 })
 
 watch(
@@ -586,7 +689,15 @@ watch(
       buttonVariant:
         value.buttonVariant || 'flat',
       cards:
-        value.cards || []
+        value.cards || [],
+      cardWidth:
+        value.cardWidth || 'auto',
+      cardHeight:
+        value.cardHeight || 'auto',
+      iconSize:
+        value.iconSize ?? 32,
+      headerAlignment:
+        value.headerAlignment || 'left'
     }
 
   },
@@ -596,17 +707,112 @@ watch(
   }
 )
 
+const cardMinHeight =
+  computed(() => {
+
+    switch (
+      localContent.value.cardHeight
+    ) {
+
+      case 'small':
+        return '220px'
+
+      case 'medium':
+        return '320px'
+
+      case 'large':
+        return '420px'
+
+      case 'hero':
+        return '600px'
+
+      default:
+        return 'auto'
+    }
+})
+
 const columnWidth =
   computed(() => {
+
     const count =
       localContent.value.cards?.length || 1
-    if (count === 1) {
-      return 12
+
+    switch (
+      localContent.value.cardWidth
+    ) {
+
+      case 'narrow':
+
+        if (count === 1) {
+          return 6
+        }
+
+        if (count === 2) {
+          return 4
+        }
+
+        return 3
+
+      case 'normal':
+
+        if (count === 1) {
+          return 8
+        }
+
+        if (count === 2) {
+          return 6
+        }
+
+        return 4
+
+      case 'wide':
+
+        if (count === 1) {
+          return 10
+        }
+
+        if (count === 2) {
+          return 6
+        }
+
+        return 5
+
+      case 'hero':
+
+        return 12
+
+      default:
+
+        if (count === 1) {
+          return 12
+        }
+
+        if (count === 2) {
+          return 6
+        }
+
+        return 4
     }
-    if (count === 2) {
-      return 6
+
+})
+
+const headerAlignmentClass =
+  computed(() => {
+
+    switch (
+      localContent.value.headerAlignment
+    ) {
+
+      case 'center':
+        return 'align-center'
+
+      case 'right':
+        return 'align-end'
+
+      default:
+        return 'align-start'
     }
-    return 4
+
 })
 
 function addCard() {
@@ -620,6 +826,7 @@ function addCard() {
     subtitle: '',
     text: '',
     icon: '',
+    iconColor: '#000000',
     buttonText: '',
     buttonUrl: ''
   })
@@ -709,7 +916,15 @@ function resetContent() {
     buttonVariant:
       value.buttonVariant || 'flat',
     cards:
-      value.cards || []
+      value.cards || [],
+    cardWidth:
+      value.cardWidth || 'auto',
+    cardHeight:
+      value.cardHeight || 'auto',
+    iconSize:
+      value.iconSize ?? 32,
+    headerAlignment:
+      value.headerAlignment || 'left'
   }
 }
 

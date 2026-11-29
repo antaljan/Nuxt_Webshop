@@ -71,6 +71,41 @@
       card.imagePosition === 'top'
     "
   >
+    <!-- overlay -->
+    <div
+      v-if="card.titlePosition === 'overlay'"
+      class="position-relative"
+    >
+      <v-img
+        v-if="card.image"
+        :src="card.image"
+        :height="card.imageHeight"
+        cover
+      />
+      <div
+        class="card-overlay-title"
+      >
+      <v-card-title
+        :style="{
+          textAlign: card.titleAlignment,
+          color: card.titleColor
+        }"
+        :class="[
+          'd-flex',
+          'flex-column',
+            getAlignmentClass(
+              card.titleAlignment
+            )
+          ]"
+      >
+          {{ card.title }}
+      </v-card-title>
+    </div>
+    </div>
+    <!-- below -->
+    <div
+      v-if="card.titlePosition != 'overlay'"
+    >
 
     <v-img
       v-if="card.image"
@@ -81,13 +116,13 @@
 
     <v-card-title
       :style="{
-        textAlign:
-          localContent.headerAlignment
+        textAlign: card.titleAlignment,
+        color: card.titleColor
       }"
       :class="[
         'd-flex',
         'flex-column',
-        headerAlignmentClass
+        getAlignmentClass(card.titleAlignment)
       ]"
     >
 
@@ -109,19 +144,20 @@
         v-if="card.title"
         :style="{
           color:
-            localContent.cardTitleColor
+            card.titleColor
         }"
       >
         {{ card.title }}
       </div>
 
     </v-card-title>
+    </div>
 
     <v-card-subtitle
       v-if="card.subtitle"
       :style="{
         textAlign:
-          localContent.headerAlignment
+          card.titleAlignment
       }"
     >
       {{ card.subtitle }}
@@ -130,7 +166,7 @@
     <v-card-text
       :style="{
         color:
-          localContent.cardTextColor
+          card.textColor
       }"
     >
       <div
@@ -180,13 +216,13 @@
 
         <v-card-title
           :style="{
-            textAlign:
-              localContent.headerAlignment
+            textAlign: card.titleAlignment,
+            color: card.titleColor
           }"
           :class="[
             'd-flex',
             'flex-column',
-            headerAlignmentClass
+            getAlignmentClass(card.titleAlignment)
           ]"
         >
 
@@ -208,7 +244,7 @@
             v-if="card.title"
             :style="{
               color:
-                localContent.cardTitleColor
+                card.titleColor
             }"
           >
             {{ card.title }}
@@ -220,7 +256,7 @@
           v-if="card.subtitle"
           :style="{
             textAlign:
-              localContent.headerAlignment
+              card.titleAlignment
           }"
         >
           {{ card.subtitle }}
@@ -229,7 +265,7 @@
         <v-card-text
           :style="{
             color:
-              localContent.cardTextColor
+              card.textColor
           }"
         >
           <div
@@ -352,11 +388,9 @@
   </h4>
 
   <v-select
-
     v-model="
       localContent.variant
     "
-
     :items="[
       'outlined',
       'elevated',
@@ -365,26 +399,20 @@
       'plain',
       'text'
     ]"
-
     label="Kártya típus"
-
   />
 
   <v-select
-
     v-model="
       localContent.buttonVariant
     "
-
     :items="[
       'flat',
       'outlined',
       'tonal',
       'text'
     ]"
-
     label="Gomb típus"
-
   />
 
   <v-checkbox
@@ -440,48 +468,15 @@
   />
 
   <div class="mt-3">
-
     <label>
       Kártya háttérszín
     </label>
-
     <input
       type="color"
       v-model="
         localContent.cardColor
       "
     />
-
-  </div>
-
-  <div class="mt-3">
-
-    <label>
-      Kártya cím szín
-    </label>
-
-    <input
-      type="color"
-      v-model="
-        localContent.cardTitleColor
-      "
-    />
-
-  </div>
-
-  <div class="mt-3">
-
-    <label>
-      Kártya szöveg szín
-    </label>
-
-    <input
-      type="color"
-      v-model="
-        localContent.cardTextColor
-      "
-    />
-
   </div>
 
   <v-slider
@@ -490,16 +485,6 @@
     max="96"
     step="2"
     label="Ikon méret"
-  />
-
-  <v-select
-    v-model="localContent.headerAlignment"
-    :items="[
-      'left',
-      'center',
-      'right'
-    ]"
-    label="Ikon és cím igazítása"
   />
 
   <!-- CARDS -->
@@ -565,6 +550,35 @@
           max="70"
           step="5"
           label="Kép szélesség (%)"
+        />
+
+        <div class="mt-3">
+          <label>
+            Kártya cím szín
+          </label>
+          <input
+            type="color"
+            v-model="card.titleColor"
+          />
+        </div>
+        
+        <v-select
+           v-model="card.titlePosition"
+          :items="[
+            'below',
+            'overlay'
+          ]"
+          label="Cím pozíció"
+        />
+
+        <v-select
+          v-model="card.titleAlignment"
+          :items="[
+            'left',
+            'center',
+            'right'
+          ]"
+          label="Ikon és cím igazítása"
         />
 
         <div class="mb-4">
@@ -758,14 +772,27 @@ type ImagePosition =
   | 'left'
   | 'right'
 
+type TitlePosition =
+  | 'below'
+  | 'overlay'
+
+type HorizontalAlignment = 
+  | 'left'
+  | 'center'
+  | 'right'
+
 type Card = {
   image: string
   imageHeight: number
   imageWidth: number
   imagePosition: ImagePosition
+  titlePosition: TitlePosition
+  titleColor: string
+  titleAlignment: HorizontalAlignment
   title: string
   subtitle: string
   text: string
+  textColor: string
   icon: string
   iconColor: string
   buttonText: string
@@ -795,11 +822,6 @@ type CardSize = {
     | 'hero'
 }
 
-type HorizontalAlignment = 
-  | 'left'
-  | 'center'
-  | 'right'
-
 type CardsSectionContent = {
   title: string
   description: string
@@ -810,15 +832,12 @@ type CardsSectionContent = {
   cardColor: string
   titleColor: string
   descriptionColor: string
-  cardTitleColor: string
-  cardTextColor: string
   buttonColor: string
   buttonVariant: VuetifyVariant
   cards: Card[]
   cardWidth: CardSize['width']
   cardHeight: CardSize['height']
   iconSize: number
-  headerAlignment: HorizontalAlignment
 }
 
 function normalizeCard(card: Partial<Card> = {}): Card {
@@ -831,12 +850,20 @@ function normalizeCard(card: Partial<Card> = {}): Card {
       card.imageWidth ?? 30,
     imagePosition:
       card.imagePosition || 'top',
+    titlePosition:
+      card.titlePosition || 'below',
+    titleColor:
+      card.titleColor || '#222222',
+    titleAlignment:
+      card.titleAlignment || 'center',
     title:
       card.title || '',
     subtitle:
       card.subtitle || '',
     text:
       card.text || '',
+    textColor:
+      card.textColor || '#222222',
     icon:
       card.icon || '',
     iconColor:
@@ -859,15 +886,12 @@ const localContent =
   cardColor: '',
   titleColor: '#222222',
   descriptionColor: '#555555',
-  cardTitleColor: '#222222',
-  cardTextColor: '#555555',
   buttonColor: 'primary',
   buttonVariant: 'flat',
   cards: [] as Card[],
   cardWidth: 'auto',
   cardHeight: 'auto',
   iconSize: 32,
-  headerAlignment: 'left'
 })
 
 watch(
@@ -898,10 +922,6 @@ watch(
         value.titleColor || '#222222',
       descriptionColor:
         value.descriptionColor || '#555555',
-      cardTitleColor:
-        value.cardTitleColor || '#222222',
-      cardTextColor:
-        value.cardTextColor || '#555555',
       buttonColor:
         value.buttonColor || 'primary',
       buttonVariant:
@@ -913,8 +933,6 @@ watch(
         value.cardHeight || 'auto',
       iconSize:
         value.iconSize ?? 32,
-      headerAlignment:
-        value.headerAlignment || 'left'
     }
 
   },
@@ -996,20 +1014,6 @@ const columnWidth =
     }
 })
 
-const headerAlignmentClass =
-  computed(() => {
-    switch (
-      localContent.value.headerAlignment
-    ) {
-      case 'center':
-        return 'align-center'
-      case 'right':
-        return 'align-end'
-      default:
-        return 'align-start'
-    }
-})
-
 function addCard() {
   if (
     localContent.value.cards.length >= 3
@@ -1047,6 +1051,25 @@ async function saveContent() {
   }
 }
 
+function getAlignmentClass(
+  alignment: HorizontalAlignment
+) {
+
+  switch (alignment) {
+
+    case 'center':
+      return 'align-center'
+
+    case 'right':
+      return 'align-end'
+
+    default:
+      return 'align-start'
+
+  }
+
+}
+
 function cancelEdit() {
   resetContent()
   editMode.value = false
@@ -1074,10 +1097,6 @@ function resetContent() {
       value.titleColor || '#222222',
     descriptionColor:
       value.descriptionColor || '#555555',
-    cardTitleColor:
-      value.cardTitleColor || '#222222',
-    cardTextColor:
-      value.cardTextColor || '#555555',
     buttonColor:
       value.buttonColor || 'primary',
     buttonVariant:
@@ -1088,9 +1107,7 @@ function resetContent() {
     cardHeight:
       value.cardHeight || 'auto',
     iconSize:
-      value.iconSize ?? 32,
-    headerAlignment:
-      value.headerAlignment || 'left'
+      value.iconSize ?? 32
   }
 }
 
@@ -1123,6 +1140,16 @@ function resetContent() {
 .card-html :deep(li) {
 
   margin-bottom: .25rem;
+
+}
+
+.card-overlay-title {
+
+  position: absolute;
+
+  bottom: 20px;
+
+  left: 20px;
 
 }
 

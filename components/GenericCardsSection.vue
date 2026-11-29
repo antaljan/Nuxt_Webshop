@@ -83,7 +83,13 @@
         cover
       />
       <div
-        class="card-overlay-title"
+        :style="{
+          position: 'absolute',
+          bottom: card.overlayPadding + 'px',
+          left: card.overlayPadding + 'px',
+          right: card.overlayPadding + 'px',
+          width: '100%' 
+        }"
       >
       <v-card-title
         :style="{
@@ -581,6 +587,14 @@
           label="Ikon és cím igazítása"
         />
 
+        <v-slider
+          v-model="card.overlayPadding"
+          min="0"
+          max="80"
+          step="5"
+          label="Overlay távolság"
+        />
+
         <div class="mb-4">
           <label
             class="
@@ -797,6 +811,7 @@ type Card = {
   iconColor: string
   buttonText: string
   buttonUrl: string
+  overlayPadding: number
 }
 
 type VuetifyVariant =
@@ -871,7 +886,9 @@ function normalizeCard(card: Partial<Card> = {}): Card {
     buttonText:
       card.buttonText || '',
     buttonUrl:
-      card.buttonUrl || ''
+      card.buttonUrl || '',
+    overlayPadding:
+      card.overlayPadding ?? 20,
   }
 }
 

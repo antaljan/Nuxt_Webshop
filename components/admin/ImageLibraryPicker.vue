@@ -21,6 +21,20 @@
           Médiatár
         </v-card-title>
 
+        <v-card-subtitle>
+            Kattints egy képre a kiválasztáshoz.
+        </v-card-subtitle>
+
+        <v-card-text>
+
+            <ImageUploader
+                @uploaded="handleUploadedImage"
+            />
+
+        </v-card-text>
+
+        <v-divider />
+
         <v-card-text>
 
           <v-row
@@ -76,12 +90,6 @@
 
         <v-card-actions>
 
-            <v-spacer />
-
-            <ImageUploader
-                @uploaded="handleUploadedImage"
-            />
-
           <v-spacer />
 
           <v-btn
@@ -124,7 +132,8 @@ const props =
   }>()
 
 const {
-  data: images
+  data: images,
+  refresh
 } = await useFetch(
   '/api/images'
 )
@@ -158,22 +167,11 @@ function selectImage(
 
 }
 
-function handleUploadedImage(
-  imageUrl: string
-) {
+async function handleUploadedImage() {
 
-  emit(
-    'update:modelValue',
-    imageUrl
-  )
-
-  emit(
-    'selected',
-    imageUrl
-  )
-
-  dialog.value = false
+  await refresh()
 
 }
+
 
 </script>

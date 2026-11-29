@@ -8,11 +8,12 @@
       Új kép feltöltése
     </label>
 
-    <input
-      type="file"
+    <v-file-input
+      label="Új kép feltöltése"
+      placeholder="Válassz képfájlt"
+      prepend-icon="mdi-cloud-upload"
       accept="image/*"
-      @change="onImageSelected"
-    >
+    />
 
     <v-progress-linear
       v-if="uploading"

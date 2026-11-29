@@ -371,8 +371,19 @@
   >
     Cards szekció szerkesztése
   </h3>
+  <v-expansion-panels
+  class="mb-4"
+>
 
-  <!-- SECTION -->
+  <v-expansion-panel>
+
+    <v-expansion-panel-title>
+      Szekció tartalma
+    </v-expansion-panel-title>
+
+    <v-expansion-panel-text>
+
+   <!-- SECTION -->
 
   <v-text-field
     v-model="localContent.title"
@@ -386,6 +397,19 @@
     label="Szekció leírása"
     rows="3"
   />
+
+      </v-expansion-panel-text>
+
+  </v-expansion-panel>
+
+  <v-expansion-panel>
+
+    <v-expansion-panel-title>
+      Szekció megjelenése
+    </v-expansion-panel-title>
+
+    <v-expansion-panel-text>
+
 
   <!-- DESIGN -->
 
@@ -494,6 +518,11 @@
     step="2"
     label="Ikon méret"
   />
+      </v-expansion-panel-text>
+
+  </v-expansion-panel>
+
+</v-expansion-panels>
 
   <!-- CARDS -->
 
@@ -529,14 +558,11 @@
 
       <v-expansion-panel-text>
 
-        <v-text-field
-          v-model="card.image"
-          label="Kép URL"
-        />
-
         <ImageLibraryPicker
           v-model="card.image"
         />
+
+        <v-spacer />
 
         <v-select
           v-model="card.imagePosition"
@@ -881,7 +907,7 @@ type CardsSectionContent = {
 function normalizeCard(card: Partial<Card> = {}): Card {
   return {
     image:
-      card.image || '',
+      card.image ?? '',
     imageHeight:
       card.imageHeight ?? 200,
     imageWidth:
@@ -1154,7 +1180,7 @@ function resetContent() {
 }
 
 function getOverlayBackground(
-  background: string
+  background: OverlayBackground
 ) {
 
   switch (background) {

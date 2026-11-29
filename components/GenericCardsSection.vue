@@ -1149,8 +1149,9 @@ function resetContent() {
 
   bottom: 20px;
 
-  left: 20px;
+  left: 0;
 
+  width: 100%;
 }
 
 </style>

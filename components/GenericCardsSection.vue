@@ -88,7 +88,9 @@
           bottom: card.overlayPadding + 'px',
           left: card.overlayPadding + 'px',
           right: card.overlayPadding + 'px',
-          width: '100%' 
+          background: getOverlayBackground(card.overlayBackground),
+          padding:'12px',
+          borderRadius:'8px'
         }"
       >
       <v-card-title
@@ -595,6 +597,16 @@
           label="Overlay távolság"
         />
 
+        <v-select
+          v-model="card.overlayBackground"
+          :items="[
+            'none',
+            'dark',
+            'light'
+          ]"
+          label="Overlay háttér"
+        />
+
         <div class="mb-4">
           <label
             class="
@@ -795,6 +807,11 @@ type HorizontalAlignment =
   | 'center'
   | 'right'
 
+type OverlayBackground =
+  | 'none'
+  | 'dark'
+  | 'light'
+
 type Card = {
   image: string
   imageHeight: number
@@ -812,6 +829,7 @@ type Card = {
   buttonText: string
   buttonUrl: string
   overlayPadding: number
+  overlayBackground: OverlayBackground
 }
 
 type VuetifyVariant =
@@ -889,6 +907,8 @@ function normalizeCard(card: Partial<Card> = {}): Card {
       card.buttonUrl || '',
     overlayPadding:
       card.overlayPadding ?? 20,
+    overlayBackground:
+      card.overlayBackground || 'none'
   }
 }
 
@@ -1128,6 +1148,25 @@ function resetContent() {
   }
 }
 
+function getOverlayBackground(
+  background: string
+) {
+
+  switch (background) {
+
+    case 'dark':
+      return 'rgba(0,0,0,.45)'
+
+    case 'light':
+      return 'rgba(255,255,255,.45)'
+
+    default:
+      return 'transparent'
+
+  }
+
+}
+
 </script>
 
 <style scoped>
@@ -1158,17 +1197,6 @@ function resetContent() {
 
   margin-bottom: .25rem;
 
-}
-
-.card-overlay-title {
-
-  position: absolute;
-
-  bottom: 20px;
-
-  left: 0;
-
-  width: 100%;
 }
 
 </style>

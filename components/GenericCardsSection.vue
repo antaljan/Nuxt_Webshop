@@ -534,6 +534,10 @@
           label="Kép URL"
         />
 
+        <ImageLibraryPicker
+          v-model="card.image"
+        />
+
         <v-select
           v-model="card.imagePosition"
           :items="[
@@ -777,6 +781,7 @@ import {
 import { useAuth } from '@/composables/useAuth'
 import { useI18n } from 'vue-i18n'
 import RichTextEditor from '@/components/editor/RichTextEditor.vue'
+import ImageLibraryPicker from '@/components/admin/ImageLibraryPicker.vue'
 
 const { locale } = useI18n()
 

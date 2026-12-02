@@ -42,6 +42,28 @@
         class="prose max-w-none"
       ></div>
 
+      <!-- BLOG ACTIONS -->
+      <div
+        class="flex items-center gap-4 mt-8 mb-8"
+      >
+        <v-btn
+          variant="text"
+          color="red"
+          prepend-icon="mdi-heart"
+          @click="likePost"
+        >
+          {{ post.likes ?? 0 }}
+        </v-btn>
+        <v-btn
+          variant="text"
+          prepend-icon="mdi-share"
+          @click="sharePost"
+        >
+          Megosztás
+        </v-btn>
+
+      </div>
+
       <!-- BACK LINK -->
       <NuxtLink
         to="/blog"
@@ -154,6 +176,76 @@ useHead(() => {
     ]
   }
 })
+
+// Like post function
+async function likePost() {
+
+  try {
+
+const result = await $fetch(
+  '/api/blog/like',
+  {
+    method: 'POST',
+    body: {
+      id: post.value._id
+    }
+  }
+)
+
+console.log(result)
+
+if (data.value) {
+  data.value.likes = result.likes
+}
+
+  } catch (err) {
+
+    console.error(
+      'Like error',
+      err
+    )
+
+  }
+
+}
+
+// share post function
+async function sharePost() {
+
+  const url =
+    window.location.href
+
+  try {
+
+    if (navigator.share) {
+
+      await navigator.share({
+        title: post.value.title,
+        url
+      })
+
+      return
+
+    }
+
+    await navigator.clipboard.writeText(
+      url
+    )
+
+    alert(
+      'Link a vágólapra másolva.'
+    )
+
+  } catch (err) {
+
+    console.error(
+      'Share error',
+      err
+    )
+
+  }
+
+}
 </script>
 
 <style>

@@ -71,8 +71,7 @@
       <!-- IMAGE UPLOAD -->
       <div class="mb-6 p-4 border rounded-lg bg-grey-lighten-4">
         <label class="font-semibold block mb-2 text-subtitle-1">{{ $t('admin.blog.form.image') }}</label>
-        <input type="file" accept="image/*" @change="uploadImage" class="mb-4 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
-        
+        <ImageLibraryPicker v-model="post.image"/>
         <div v-if="post.image" class="mt-4 relative">
           <v-img :src="post.image" height="250" cover class="rounded-xl shadow-lg" />
           <v-btn icon="mdi-close" size="small" color="red" class="absolute top-2 right-2" @click="post.image = ''"></v-btn>
@@ -80,10 +79,13 @@
       </div>
 
       <!-- CONTENT EDITOR -->
-      <label class="font-semibold block mb-2 text-subtitle-1">{{ $t('admin.blog.form.content') }}</label>
-      <div class="editor-wrapper border rounded-lg p-2 bg-white min-h-[300px]">
-        <EditorContent :editor="editor" />
-      </div>
+      <label class="font-semibold block mb-2 text-subtitle-1">
+        {{ $t('admin.blog.form.content') }}
+      </label>
+      <RichTextEditor
+        v-model="post.content"
+        minHeight="400px"
+      />
 
       <!-- ACTIONS -->
       <div class="flex gap-4 mt-10">
@@ -114,8 +116,8 @@
 <script setup>
 import { useBlog } from '~/composables/useBlog'
 import { useAuth } from '~/composables/useAuth'
-import { Editor, EditorContent } from '@tiptap/vue-3'
-import StarterKit from '@tiptap/starter-kit'
+import RichTextEditor from '@/components/editor/RichTextEditor.vue'
+import ImageLibraryPicker from '@/components/admin/ImageLibraryPicker.vue'
 
 /* ---------------------------
     i18n & AUTH
@@ -125,7 +127,6 @@ const { isAdmin, loggedIn } = useAuth()
 const route = useRoute()
 const router = useRouter()
 const blog = useBlog()
-const config = useRuntimeConfig()
 
 // Client-side Guard
 onMounted(() => {
@@ -152,25 +153,6 @@ const isEdit = computed(() => !!route.query.edit)
 const postId = computed(() => route.query.edit)
 
 /* ---------------------------
-    TIPTAP EDITOR
---------------------------- */
-const editor = ref(null)
-
-onMounted(() => {
-  editor.value = new Editor({
-    content: post.content,
-    extensions: [StarterKit],
-    onUpdate: ({ editor: e }) => {
-      post.content = e.getHTML()
-    }
-  })
-})
-
-onBeforeUnmount(() => {
-  editor.value?.destroy()
-})
-
-/* ---------------------------
   LOAD DATA (EDIT MODE)
 --------------------------- */
 if (isEdit.value) {
@@ -179,10 +161,6 @@ if (isEdit.value) {
   )
   if (data.value) {
     Object.assign(post, data.value)
-    // Update editor content after data load
-    setTimeout(() => {
-      editor.value?.commands.setContent(post.content)
-    }, 100)
   }
 }
 
@@ -197,26 +175,6 @@ function generateSlug() {
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // Eltávolítja az ékezeteket
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-  }
-}
-
-async function uploadImage(event) {
-  const file = event.target.files[0]
-  
-  if (!file) return
-
-  const formData = new FormData()
-  formData.append('image', file)
-
-  try {
-    const res = await $fetch(`${config.public.backendBase}/upload`, {
-      method: 'POST',
-      body: formData
-    })
-    post.image = config.public.backendBase + res.path
-    //console.log(post.image)
-  } catch (err) {
-    console.error("Image upload failed", err)
   }
 }
 
@@ -241,13 +199,3 @@ async function savePost() {
   }
 }
 </script>
-
-<style scoped>
-:deep(.tiptap) {
-  outline: none;
-  min-height: 250px;
-}
-:deep(.tiptap p) {
-  margin-bottom: 1em;
-}
-</style>

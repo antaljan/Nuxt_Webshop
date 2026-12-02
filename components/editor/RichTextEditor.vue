@@ -487,7 +487,6 @@ onMounted(async () => {
       onUpdate({
         editor
       }) {
-
         emit(
           'update:modelValue',
           editor.getHTML()

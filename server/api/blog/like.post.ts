@@ -1,17 +1,15 @@
-export default defineEventHandler(
-  async (event) => {
+export default defineEventHandler(async (event) => {
 
-    const config = useRuntimeConfig()
+  console.log('BLOG LIKE CALLED')
 
-    const body =
-      await readBody(event)
+  const config = useRuntimeConfig()
 
-    return await $fetch(
-      `${config.public.backendBase}/posts/${body.id}/like`,
-      {
-        method: 'POST'
-      }
-    )
+  const body = await readBody(event)
 
-  }
-)
+  return await $fetch(
+    `${config.public.backendBase}/posts/${body.id}/like`,
+    {
+      method: 'POST'
+    }
+  )
+})

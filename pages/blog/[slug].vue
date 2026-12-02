@@ -52,7 +52,7 @@
           prepend-icon="mdi-heart"
           @click="likePost"
         >
-          {{ post.likes ?? 0 }}
+          {{ likes }}
         </v-btn>
         <v-btn
           variant="text"
@@ -108,6 +108,19 @@ watch(locale, () => {
    POST
 --------------------------- */
 const post = computed(() => data.value || {})
+
+/* ---------------------------
+   likes
+--------------------------- */
+
+const likes = ref(0)
+
+watchEffect(() => {
+
+  likes.value =
+    post.value.likes ?? 0
+
+})
 
 /* ---------------------------
    HELPERS
@@ -183,7 +196,7 @@ async function likePost() {
   try {
 
 const result = await $fetch(
-  '/api/blog/like',
+  '/api/blog/test-like',
   {
     method: 'POST',
     body: {
@@ -192,18 +205,18 @@ const result = await $fetch(
   }
 )
 
-console.log(result)
+likes.value = result.likes
 
-if (data.value) {
-  data.value.likes = result.likes
-}
+    if (data.value) {
+     data.value.likes = result.likes
+    }
 
-  } catch (err) {
+    } catch (err) {
 
-    console.error(
-      'Like error',
-      err
-    )
+      console.error(
+        'Like error',
+       err
+     )
 
   }
 

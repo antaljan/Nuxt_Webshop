@@ -7,7 +7,7 @@
 >
 
   <div
-    class="relative z-10 container mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 items-center"
+    class="relative z-10 container mx-auto px-4 md:px-0 grid grid-cols-1 md:grid-cols-2 gap-8 items-center"
   >
 
     <!-- IMAGE -->
@@ -21,26 +21,11 @@
         class="rounded-lg w-full h-auto"
         :style="{ maxWidth: localContent.imageSize + 'px' }"
       />
-
-      <!-- IMAGE UPLOAD BUTTON (ADMIN) -->
-      <div v-if="isAdmin && editDesignMode" class="absolute top-2 right-2">
-        <v-btn class="admin-secondary" size="small" @click="triggerImageUpload">
-          Kép feltöltése
-        </v-btn>
-        <input
-          ref="imageInput"
-          type="file"
-          accept="image/*"
-          class="hidden"
-          @change="onImageSelected"
-        />
-      </div>
-
     </div>
 
     <!-- TEXT -->
     <div
-      class="md:pl-4"
+      class="px-4 md:px-0 md:pl-4"
       :class="localContent.reverse ? 'md:order-1' : 'md:order-2'"
     >
       <!-- PUBLIC TEXT -->
@@ -128,10 +113,33 @@
           Szakasz stílusbeállításai
         </h3>
 
+        <!-- IMAGE Picker -->
+        <div class="bg-white p-2 rounded shadow">
+          <ImageLibraryPicker
+            v-model="localContent.image"
+          />
+        </div>
+
+        
+        <!-- IMAGE SIZE -->
+        <div class="bg-gray-50 p-3 rounded-lg border space-y-2">
+          <p class="text-sm font-medium">Kép mérete:</p>
+          <v-slider
+            v-model="localContent.imageSize"
+            :min="150"
+            :max="800"
+            step="10"
+            color="primary"
+            thumb-label="always"
+          />
+          <p class="text-xs text-gray-500 font-mono">
+            {{ localContent.imageSize }} px
+          </p>
+        </div>
+
         <!-- Image position switch -->
         <div class="flex items-center gap-3 bg-gray-50 p-3 rounded-lg border">
           <span class="text-sm font-medium">Kép pozíciója:</span>
-
           <v-switch
             v-model="localContent.reverse"
             inset
@@ -297,25 +305,6 @@
           </p>
         </div>
 
-        <!-- IMAGE SIZE -->
-        <div class="bg-gray-50 p-3 rounded-lg border space-y-2">
-        <p class="text-sm font-medium">Kép mérete:</p>
-
-        <v-slider
-          v-model="localContent.imageSize"
-          :min="150"
-          :max="800"
-          step="10"
-          color="primary"
-          thumb-label="always"
-        />
-
-  <p class="text-xs text-gray-500 font-mono">
-    {{ localContent.imageSize }} px
-  </p>
-</div>
-
-
         <!-- DESIGN EDITOR ACTIONS -->
         <div class="flex gap-3 mt-4 flex-wrap">
           <v-btn class="admin-success" @click="saveDesign">Mentés</v-btn>
@@ -342,10 +331,10 @@ import DOMPurify from 'dompurify'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useRuntimeConfig } from '#app'
-
 import { useBrand } from '@/composables/useBrand'
-
 import RichTextEditor from '@/components/editor/RichTextEditor.vue'
+import ImageLibraryPicker from '@/components/admin/ImageLibraryPicker.vue'
+
 
 const { t, locale } = useI18n()
 const { user } = useAuth()
@@ -559,52 +548,6 @@ const cancelDesign = () => {
     localContent.value.ctaHoverColor = originalDesignContent.value.ctaHoverColor
   }
   editDesignMode.value = false
-}
-
-/* -------------------------------------------------------------
-   KÉP FELTÖLTÉS – AZONNALI MENTÉS
-------------------------------------------------------------- */
-const imageInput = ref<HTMLInputElement | null>(null)
-
-const triggerImageUpload = () => {
-  imageInput.value?.click()
-}
-
-const onImageSelected = async (event: Event) => {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-
-  const formData = new FormData()
-  formData.append('image', file)
-
-  try {
-    const response: any = await $fetch(`${backendBase}/upload`, {
-      method: 'POST',
-      body: formData
-    })
-
-    if (response && response.path) {
-      localContent.value.image = response.path
-
-      await $fetch(`/api/content/${props.sectionKey}/${locale.value}`, {
-        method: 'PUT',
-        body: {
-          ...props.content,
-          image: localContent.value.image,
-          backgroundColor: localContent.value.backgroundColor,
-          wave: localContent.value.wave,
-          waveColor: localContent.value.waveColor,
-          html: localContent.value.html
-        }
-      })
-    }
-  } catch (err) {
-    console.error('Image upload failed:', err)
-    alert('Képfeltöltési hiba a backend felé!')
-  } finally {
-    if (input) input.value = ''
-  }
 }
 
 /* -------------------------------------------------------------

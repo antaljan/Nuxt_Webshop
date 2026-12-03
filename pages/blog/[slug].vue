@@ -196,7 +196,7 @@ async function likePost() {
   try {
 
 const result = await $fetch(
-  '/api/blog/test-like',
+  '/api/blog/like',
   {
     method: 'POST',
     body: {

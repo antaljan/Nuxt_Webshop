@@ -84,6 +84,19 @@
         </v-icon>
       </v-btn>
 
+      <!-- Emoji picker -->
+      <v-btn
+        icon
+        size="small"
+        variant="text"
+        @click="showEmojiPicker = true"
+        color="primary"
+      >
+        <v-icon>
+          mdi-emoticon-outline
+        </v-icon>
+      </v-btn>
+
       <!-- ALIGN -->
        <!-- left -->
       <v-btn
@@ -346,6 +359,11 @@
 
   </div>
 
+  <EmojiPicker
+    v-model="showEmojiPicker"
+    @select="insertEmoji"
+  />
+
 </template>
 
 <script setup lang="ts">
@@ -368,6 +386,7 @@ import { FontFamily } from '@tiptap/extension-font-family'
 import { FontSize } from '~/components/editor/extensions/FontSize'
 import { useBrand } from '@/composables/useBrand'
 import { useEditorFonts } from '@/composables/useEditorFonts'
+import EmojiPicker from '@/components/editor/EmojiPicker.vue'
 
 /* -------------------------------------------------------------
    PROPS
@@ -445,6 +464,9 @@ const fontSizes = [
 const linkDialog = ref(false)
 
 const linkUrl = ref('')
+
+// Show emoji picker
+const showEmojiPicker = ref(false)
 
 /* -------------------------------------------------------------
    EDITOR
@@ -608,6 +630,17 @@ function removeLink() {
 
 }
 
+function insertEmoji(
+  emoji: string
+) {
+
+  editorInstance.value
+    ?.chain()
+    .focus()
+    .insertContent(emoji)
+    .run()
+
+}
 
 </script>
 

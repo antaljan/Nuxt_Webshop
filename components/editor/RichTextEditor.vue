@@ -84,6 +84,19 @@
         </v-icon>
       </v-btn>
 
+      <!-- Mdi Icon Picker -->
+      <v-btn
+        icon
+        size="small"
+        variant="text"
+        color="primary"
+        @click="showIconPicker = true"
+      >
+        <v-icon>
+          mdi-star-circle-outline
+        </v-icon>
+      </v-btn>
+
       <!-- Emoji picker -->
       <v-btn
         icon
@@ -359,9 +372,16 @@
 
   </div>
 
+  <!-- EMOJI PICKER  -->
   <EmojiPicker
     v-model="showEmojiPicker"
     @select="insertEmoji"
+  />
+
+  <!-- ICON PICKER  -->
+  <MdiIconPicker
+    v-model="showIconPicker"
+    @select="insertIcon"
   />
 
 </template>
@@ -387,6 +407,7 @@ import { FontSize } from '~/components/editor/extensions/FontSize'
 import { useBrand } from '@/composables/useBrand'
 import { useEditorFonts } from '@/composables/useEditorFonts'
 import EmojiPicker from '@/components/editor/EmojiPicker.vue'
+import MdiIconPicker from '@/components/editor/MdiIconPicker.vue'
 
 /* -------------------------------------------------------------
    PROPS
@@ -467,6 +488,8 @@ const linkUrl = ref('')
 
 // Show emoji picker
 const showEmojiPicker = ref(false)
+// Show icon picker
+const showIconPicker = ref(false)
 
 /* -------------------------------------------------------------
    EDITOR
@@ -641,6 +664,22 @@ function insertEmoji(
     .run()
 
 }
+
+function insertIcon(
+  icon: string
+) {
+
+  editorInstance.value
+    ?.chain()
+    .focus()
+    .insertContent(
+      `[${icon}]`
+    )
+    .run()
+
+}
+
+
 
 </script>
 

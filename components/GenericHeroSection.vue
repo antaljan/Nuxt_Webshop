@@ -24,7 +24,6 @@
       }"
     ></div>
 
-    <!-- TEXT CONTENT -->
 <!-- TEXT CONTENT -->
 <div
   class="relative z-10 px-4 max-w-3xl hero-content"
@@ -79,72 +78,11 @@
     <!-- CONTENT EDITOR -->
     <div v-if="showContentEditor" class="mt-4 p-4 bg-white rounded-lg shadow">
 
-      <!-- TOOLBAR -->
-      <div class="flex flex-wrap gap-2 mb-4 items-center bg-gray-50 p-2 rounded-lg border">
-
-        <v-btn icon size="small" variant="text"
-          @click="editor?.chain().focus().toggleBold().run()"
-          :color="editor?.isActive('bold') ? 'primary' : ''">
-          <v-icon>mdi-format-bold</v-icon>
-        </v-btn>
-
-        <v-btn icon size="small" variant="text"
-          @click="editor?.chain().focus().toggleItalic().run()"
-          :color="editor?.isActive('italic') ? 'primary' : ''">
-          <v-icon>mdi-format-italic</v-icon>
-        </v-btn>
-
-        <v-btn icon size="small" variant="text" @click="editor?.chain().focus().undo().run()">
-          <v-icon>mdi-undo</v-icon>
-        </v-btn>
-
-        <v-btn icon size="small" variant="text" @click="editor?.chain().focus().redo().run()">
-          <v-icon>mdi-redo</v-icon>
-        </v-btn>
-
-        <div class="mb-2 text-sm text-grey">
-          Címsor méret:
-          <strong>{{ localContent.heroFontSize }} px</strong>
-        </div>
-
-        <v-slider
-          v-model="localContent.heroFontSize"
-          :min="24"
-          :max="120"
-          :step="2"
-          color="primary"
-        />
-
-        <v-select
-          v-model="selectedFont"
-          :items="fontFamilies"
-          label="Betűtípus"
-        >
-        <template #item="{ item, props }">
-          <v-list-item
-            v-bind="props"
-            :style="{ fontFamily: item.raw }"
-          />
-        </template>
-</v-select>
-
-        <div class="relative flex items-center">
-          <v-btn icon size="small" variant="text">
-            <v-icon>mdi-format-color-text</v-icon>
-          </v-btn>
-          <input
-            type="color"
-            class="absolute left-0 top-0 w-8 h-8 opacity-0 cursor-pointer"
-            @input="e => editor?.chain().focus().setColor(e.target.value).run()"
-          />
-        </div>
-
-      </div>
-
       <!-- EDITOR CONTENT -->
-      <div class="editor-wrapper border rounded-lg p-3 bg-white min-h-[300px]">
-        <EditorContent v-if="editor" :editor="editor" />
-      </div>
+      <RichTextEditor
+        v-model="localContent.html"
+        minHeight="300px"
+      />
 
       <!-- CTA FIELDS -->
       <v-text-field v-model="localContent.ctaText" label="CTA Text" class="mt-4" />
@@ -157,9 +95,11 @@
 
     <!-- DESIGN EDITOR -->
     <div v-if="showDesignEditor" class="mt-4 p-4 bg-white rounded-lg shadow">
+      <!-- IMAGE SELECTION -->
       <div class="mt-4">
-        <label class="font-medium">Háttérkép:</label>
-        <input type="file" @change="onImageSelected" />
+        <ImageLibraryPicker
+          v-model="localContent.image"
+        />
       </div>
 
       <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -268,35 +208,8 @@ import { useAuth } from '@/composables/useAuth'
 import { useI18n } from 'vue-i18n'
 import DOMPurify from 'isomorphic-dompurify'
 
-import { Editor, EditorContent } from '@tiptap/vue-3'
-import StarterKit from '@tiptap/starter-kit'
-import { TextStyle } from '@tiptap/extension-text-style'
-import { Color } from '@tiptap/extension-color'
-import { FontFamily } from '@tiptap/extension-font-family'
-import { FontSize } from '~/components/editor/extensions/FontSize'
-
-const editor = ref(null)
-
-onMounted(() => {
-  editor.value = new Editor({
-    content: localContent.value.html,
-    extensions: [
-      StarterKit,
-      TextStyle,
-      Color,
-      FontFamily,
-      FontSize
-    ],
-    onUpdate: ({ editor }) => {
-      localContent.value.html = editor.getHTML()
-    }
-  })
-})
-
-onUnmounted(() => {
-  if (editor.value) editor.value.destroy()
-})
-
+import ImageLibraryPicker from '@/components/admin/ImageLibraryPicker.vue'
+import RichTextEditor from '@/components/editor/RichTextEditor.vue'
 
 const { t, locale } = useI18n()
 const config = useRuntimeConfig()
@@ -304,10 +217,6 @@ const backendBase = config.public.backendBase
 
 const showContentEditor = ref(false)
 const showDesignEditor = ref(false)
-
-const fontSizes = ['12px', '14px', '16px', '18px', '20px', '24px', '32px', '48px', '64px', '72px']
-
-const { fontFamilies } = useEditorFonts()
 
 const hovering = ref(false)
 
@@ -426,27 +335,6 @@ const ctaHoverTextColorRgb = computed(() =>
   hexToRgb(localContent.value.ctaHoverTextColor)
 )
 
-/* IMAGE UPLOAD */
-async function onImageSelected(event) {
-  const file = event.target.files[0]
-  if (!file) return
-
-  const formData = new FormData()
-  formData.append('image', file)
-
-  try {
-    const response = await $fetch(`${backendBase}/upload`, {
-      method: 'POST',
-      body: formData,
-      credentials: 'include'
-    })
-
-    localContent.value.image = `${response.path}?t=${Date.now()}`
-  } catch (err) {
-    console.error('Image upload failed:', err)
-  }
-}
-
 /* SAVE CONTENT */
 async function saveContent() {
   try {
@@ -525,5 +413,18 @@ function hexToRgb(hex) {
 
 .hero-content :deep(p) {
   font-size: calc(var(--hero-font-size) * 0.35);
+}
+.hero-content :deep(ul) {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+}
+
+.hero-content :deep(ol) {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+}
+
+.hero-content :deep(li) {
+  margin-bottom: .25rem;
 }
 </style>

@@ -209,9 +209,11 @@ const subscribers = computed(() => data.value?.subscribers || [])
 const headers = [
   { title: "Név", key: "firstname" },
   { title: "Email", key: "email" },
+  { title: "Forrás", key: "sourceCampaignSlug" },
+  { title: "Hírlevelek", key: "newsletterCount" },
   { title: "Nyelv", key: "language" },
   { title: "Csoport", key: "groups" },
-  { title: "Műveletek", key: "actions", sortable: false }
+  { title: "Műveletek", key: "actions" }
 ]
 
 /* FILTERED LIST */

@@ -98,7 +98,8 @@
         <template #item.sendDate="{ item }">
           {{
             item.sendDate
-              ? new Date(item.sendDate).toLocaleString('hu-HU')
+              ? new Date(item.sendDate)
+                  .toLocaleString('hu-HU')
               : '-'
           }}
         </template>
@@ -164,44 +165,9 @@ console.log('activityData', activityData.value)
 
 /* transform */
 
-const newsletterHistory = computed(() => {
-
-  const map = {}
-
-  activity.value.forEach(event => {
-
-    const key =
-      event.emailId ||
-      `${event.subject}-${event.date}`
-
-    if (!map[key]) {
-      map[key] = {
-        subject: event.subject,
-        sendDate: event.date,
-        opened: false,
-        clicked: false,
-        campaignId: event.campaignId,
-        templateId: event.templateId
-      }
-    }
-
-    if (event.type === 'open') {
-      map[key].opened = true
-    }
-
-    if (event.type === 'click') {
-      map[key].clicked = true
-    }
-
-  })
-
-  return Object.values(map)
-    .sort(
-      (a, b) =>
-        new Date(b.sendDate) -
-        new Date(a.sendDate)
-    )
-})
+const newsletterHistory = computed(
+  () => activity.value || []
+)
 
 /* statistics */
 

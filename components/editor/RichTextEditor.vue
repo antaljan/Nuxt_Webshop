@@ -685,10 +685,12 @@ function insertIcon(
 
 <style scoped>
 
-.editor-wrapper :deep(.ProseMirror) {
-  min-height: 250px;
-  outline: none;
-  cursor: text;
+
+.editor-wrapper
+:deep(.ProseMirror span) {
+
+  color: #111827 !important;
+
 }
 
 </style>

@@ -114,6 +114,9 @@ const { data: campaigns, pending, refresh } = await useAsyncData(
 /* TABLE HEADERS */
 const headers = [
   { title: 'Név', key: 'name' },
+  { title: 'Feliratkozók', key: 'subscribers' },
+  { title: 'Megnyitás %', key: 'openRate' },
+  { title: 'Kattintók', key: 'clickers' },
   { title: 'Leírás', key: 'description' },
   { title: 'Státusz', key: 'status' },
   { title: 'Műveletek', key: 'actions', sortable: false }

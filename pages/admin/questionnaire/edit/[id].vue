@@ -63,6 +63,8 @@
           <v-chip size="x-small" class="mr-3" color="primary" variant="flat">{{ index + 1 }}</v-chip>
           <span class="text-truncate">{{ q.text || 'Üres kérdés - Kérjük töltse ki!' }}</span>
           <v-spacer />
+          <v-btn icon="mdi-arrow-up" variant="text" size="small" @click.stop="moveQuestionUp(index)"/>
+          <v-btn icon="mdi-arrow-down" variant="text" size="small" @click.stop="moveQuestionDown(index)"/>
           <v-btn icon="mdi-delete-outline" variant="text" size="small" color="error" @click.stop="removeQuestion(index)" />
         </v-expansion-panel-title>
         
@@ -219,6 +221,47 @@ const saveQuestionnaire = async () => {
     saving.value = false;
   }
 };
+
+const moveQuestionUp = (
+  index
+) => {
+
+  if (index === 0) {
+    return
+  }
+
+  const tmp =
+    form.value.questions[index]
+
+  form.value.questions[index] =
+    form.value.questions[index - 1]
+
+  form.value.questions[index - 1] =
+    tmp
+
+}
+
+const moveQuestionDown = (
+  index
+) => {
+
+  if (
+    index ===
+    form.value.questions.length - 1
+  ) {
+    return
+  }
+
+  const tmp =
+    form.value.questions[index]
+
+  form.value.questions[index] =
+    form.value.questions[index + 1]
+
+  form.value.questions[index + 1] =
+    tmp
+
+}
 
 definePageMeta({
   middleware: 'auth'

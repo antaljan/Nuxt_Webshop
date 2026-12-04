@@ -32,9 +32,13 @@
             {{ questionnaire.title }}
           </h1>
 
-          <p class="text-body-2 text-grey-darken-2 mb-4">
-            {{ questionnaire.description }}
-          </p>
+          <div
+            class="
+              questionnaire-description
+              mb-4
+            "
+              v-html="renderedDescription"
+          />
 
           <v-btn 
             block 
@@ -213,6 +217,7 @@
 
 
 <script setup>
+import {renderHtml} from '@/composables/editor/useHtmlRenderer'
 const route = useRoute();
 const step = ref('intro'); // intro, questions, result
 const currentIdx = ref(0);
@@ -248,6 +253,13 @@ const isCurrentAnswered = computed(() => {
   }
   return val !== undefined && val !== null && val !== '';
 });
+
+const renderedDescription =
+  computed(() =>
+    renderHtml(
+      questionnaire.value?.description
+    )
+  )
 
 const toggleCheckbox = (id, value) => {
   if (!Array.isArray(answers.value[id])) {
@@ -342,4 +354,34 @@ const submitTest = async () => {
 .shadow-lg {
   box-shadow: 0 10px 30px rgba(0,0,0,0.05) !important;
 }
+
+.questionnaire-description :deep(ul) {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.75rem 0;
+}
+
+.questionnaire-description :deep(ol) {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.75rem 0;
+}
+
+.questionnaire-description :deep(li) {
+  margin-bottom: 0.25rem;
+}
+
+.questionnaire-description :deep(p) {
+  margin-bottom: 0.75rem;
+}
+
+ul {
+  list-style-type: disc !important;
+  padding-left: 2rem !important;
+}
+
+li {
+  display: list-item !important;
+}
+
 </style>

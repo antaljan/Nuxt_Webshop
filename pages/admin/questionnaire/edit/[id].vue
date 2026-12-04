@@ -45,12 +45,10 @@
           <v-select v-model="form.language" :items="['hu', 'en', 'de']" label="Nyelv" />
         </v-col>
       </v-row>
-      <v-textarea 
-        v-model="form.description" 
-        label="Bevezető szöveg / Kutatási cél" 
-        rows="2" 
-        class="mt-4"
-        placeholder="Mondd el a kitöltőnek, miért fontos ez a teszt..."
+      <span class="text-caption text-grey">Bevezető szöveg / Kutatási cél</span>
+      <RichTextEditor
+        v-model="form.description"
+        minHeight="250px"
       />
     </v-card>
 
@@ -112,6 +110,10 @@
 </template>
 
 <script setup>
+import { ref, computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import RichTextEditor from '~/components/editor/RichTextEditor.vue';
+
 const route = useRoute();
 const router = useRouter();
 

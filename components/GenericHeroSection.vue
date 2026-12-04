@@ -206,7 +206,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useAuth } from '@/composables/useAuth'
 import { useI18n } from 'vue-i18n'
-import DOMPurify from 'isomorphic-dompurify'
+import { renderHtml } from '@/composables/editor/useHtmlRenderer'
 
 import ImageLibraryPicker from '@/components/admin/ImageLibraryPicker.vue'
 import RichTextEditor from '@/components/editor/RichTextEditor.vue'
@@ -279,9 +279,12 @@ watch(
   { immediate: true }
 )
 
-/* SANITIZED HTML */
-const sanitizedHtml = computed(() =>
-  DOMPurify.sanitize(localContent.value.html)
+/* HTML RENDER */
+const sanitizedHtml = computed(
+  () =>
+    renderHtml(
+      localContent.value.html
+    )
 )
 
 /* BACKGROUND URL */

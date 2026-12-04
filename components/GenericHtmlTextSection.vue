@@ -145,7 +145,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import DOMPurify from 'isomorphic-dompurify'
+import {renderHtml} from '@/composables/editor/useHtmlRenderer'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '~/composables/useAuth'
 import { useContent } from '~/composables/useContent'
@@ -310,14 +310,14 @@ const cancelDesign = () => {
 }
 
 /* -------------------------------------------------------------
-   HTML SANITIZE
+   HTML RENDERER
 ------------------------------------------------------------- */
-const sanitizedHtml = computed(() => {
-  if (process.server) return localContent.value.html || ''
-  return DOMPurify.sanitize(localContent.value.html || '', {
-    ALLOWED_ATTR: ['style', 'class', 'src', 'alt', 'href', 'target', 'rel']
-  })
-})
+const sanitizedHtml = computed(
+  () =>
+    renderHtml(
+      localContent.value.html
+    )
+)
 
 /* -------------------------------------------------------------
    ARCULATI SZÍNEK

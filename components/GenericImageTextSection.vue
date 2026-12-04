@@ -327,7 +327,7 @@
 </template>
 <script setup lang="ts">
 import { ref, computed, watch, } from 'vue'
-import DOMPurify from 'dompurify'
+import {renderHtml} from '@/composables/editor/useHtmlRenderer'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useRuntimeConfig } from '#app'
@@ -460,14 +460,14 @@ const imageUrl = computed(() => {
 })
 
 /* -------------------------------------------------------------
-   HTML SANITIZE
+   HTML RENDERER
 ------------------------------------------------------------- */
-const sanitizedHtml = computed(() => {
-  if (process.server) return localContent.value.html || ''
-  return DOMPurify.sanitize(localContent.value.html || '', {
-    ALLOWED_ATTR: ['style', 'class', 'src', 'alt', 'href', 'target', 'rel']
-  })
-})
+const sanitizedHtml = computed(
+  () =>
+    renderHtml(
+      localContent.value.html
+    )
+)
 
 /* -------------------------------------------------------------
    TEXT EDITOR MÓD

@@ -260,7 +260,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import DOMPurify from 'dompurify'
+import {renderHtml} from '@/composables/editor/useHtmlRenderer'
 import { useAuth } from '@/composables/useAuth'
 import { useI18n } from 'vue-i18n'
 import RichTextEditor from '@/components/editor/RichTextEditor.vue'
@@ -381,50 +381,19 @@ watch(
 )
 
 /* -------------------------------------------------------------
-   SANITIZE
+   HTML RENDER
 ------------------------------------------------------------- */
-
 const sanitizedHtml =
-  computed(() => {
-
-    if (import.meta.server) {
-      return localContent.value.html
-    }
-
-    return DOMPurify.sanitize(
-      localContent.value.html || '',
-      {
-        ALLOWED_ATTR: [
-          'style',
-          'class',
-          'href',
-          'target',
-          'rel'
-        ]
-      }
-    )
-  })
-
+  computed(() =>
+    renderHtml(
+      localContent.value.html
+    ))
 const sanitizedGdprHtml =
-  computed(() => {
+  computed(() =>
+    renderHtml(
+      localContent.value.gdprHtml
+    ))
 
-    if (import.meta.server) {
-      return localContent.value.gdprHtml
-    }
-
-    return DOMPurify.sanitize(
-      localContent.value.gdprHtml || '',
-      {
-        ALLOWED_ATTR: [
-          'style',
-          'class',
-          'href',
-          'target',
-          'rel'
-        ]
-      }
-    )
-  })
 
 /* -------------------------------------------------------------
    CONTACT FORM

@@ -505,70 +505,47 @@ async function saveCampaign() {
 /* -------------------------------------------------------------
    SUBMIT
 ------------------------------------------------------------- */
-
 async function handleSubscribe() {
-
   const {
     valid: isFormValid
   } =
     await form.value.validate()
-
   if (!isFormValid) {
     return
   }
-
   const campaignSlug =
     localContent.value
       .campaignSlug
-
   if (!campaignSlug) {
-
     alert(
       'Kampány nincs konfigurálva.'
     )
-
     return
-
   }
-
-  await $fetch(
-    '/api/newsletter/subscribe',
-    {
-      method: 'POST',
-
-      body: {
-
-        firstname:
-          firstname.value,
-
-        name:
-          name.value,
-
-        email:
-          email.value,
-
-        language:
-          locale.value,
-
-        campaignSlug
-
+  try {
+    await $fetch(
+      '/api/newsletter/subscribe',
+     {
+        method: 'POST',
+        body: {
+          firstname: firstname.value,
+          name: name.value,
+          email: email.value,
+          language: locale.value,
+          campaignSlug
+        }
       }
-
-    }
-  )
-
-  if (
-    localContent.value
-      .successSlug
-  ) {
-
-    navigateTo(
-      `/${localContent.value
-        .successSlug}`
     )
-
+    if (localContent.value.successSlug) {navigateTo(`/${localContent.value.successSlug}`)}
+  } catch (error: any) {
+    if ( error?.statusCode === 409 || error?.data?.alreadySubscribed) {
+      alert('Erre az ingyenes anyagra már korábban feliratkoztál. Kérjük ellenőrizd az emailjeidet.')
+      console.error(error)
+      return
+    }
+    alert('Hiba történt a feliratkozás során.')
+    console.error(error)
   }
-
 }
 
 async function saveDesign() {

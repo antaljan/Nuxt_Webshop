@@ -6,10 +6,10 @@
         <h1 class="text-2xl font-bold">
           Feliratkozó aktivitása
         </h1>
-
-        <p class="text-gray-500">
-          {{ subscriber?.firstname }}
-        </p>
+        <div class="text-lg font-bold mb-4">
+          <v-placeholder/>
+          Név: {{ subscriber?.firstname }}
+        </div>
       </div>
 
       <v-btn
@@ -87,7 +87,59 @@
 
     </div>
 
+    <!-- Campaign Status -->
+
+<v-card class="p-4">
+
+  <div class="text-lg font-bold mb-4">
+    Kampányok
+  </div>
+
+  <v-data-table
+    :headers="campaignHeaders"
+    :items="campaignStatus"
+    density="comfortable"
+  >
+
+    <template #item.status="{ item }">
+
+      <v-chip
+        :color="
+          item.status === 'completed'
+            ? 'success'
+            : 'warning'
+        "
+        size="small"
+      >
+        {{
+          item.status === 'completed'
+            ? 'Lezárt'
+            : 'Aktív'
+        }}
+      </v-chip>
+
+    </template>
+
+    <template #item.progress="{ item }">
+
+      {{
+        item.sentCount
+      }}
+      /
+      {{
+        item.plannedCount
+      }}
+
+    </template>
+
+  </v-data-table>
+
+</v-card>
+
     <!-- Newsletter List -->
+    <div class="text-lg font-bold mb-4">
+      Email küldési lista
+    </div>
 
     <v-card>
       <v-data-table
@@ -158,17 +210,33 @@ const { data: activityData } = await useAsyncData(
 )
 
 const activity = computed(
-  () => activityData.value?.activity || []
+  () =>
+    activityData.value?.activity || {
+      newsletters: [],
+      campaigns: []
+    }
 )
-console.log('activityData', activityData.value)
+
+console.log(
+  'ACTIVITY RESPONSE:',
+  JSON.stringify(
+    activityData.value,
+    null,
+    2
+  )
+)
 
 
 /* transform */
 
 const newsletterHistory = computed(
-  () => activity.value || []
+  () =>
+    activity.value?.newsletters || []
 )
-
+const campaignStatus = computed(
+  () =>
+    activity.value?.campaigns || []
+)
 /* statistics */
 
 const stats = computed(() => ({
@@ -180,6 +248,24 @@ const stats = computed(() => ({
     x => x.clicked
   ).length
 }))
+
+const campaignHeaders = [
+
+  {
+    title: 'Kampány',
+    key: 'name'
+  },
+
+  {
+    title: 'Állapot',
+    key: 'status'
+  },
+
+  {
+    title: 'Haladás',
+    key: 'progress'
+  }
+]
 
 const headers = [
   {

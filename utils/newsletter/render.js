@@ -75,7 +75,7 @@ function renderHeader({ title = "", subtitle = "", logo = "" }) {
       </h1>
 
       <p style="margin:5px 0 0;font-size:14px;color:#666;">
-        ${subtitle || "Coaching, ami segít megtalálni az utad – személyesen vagy online."}
+        ${subtitle || " "}
       </p>
     </div>
   </div>`;

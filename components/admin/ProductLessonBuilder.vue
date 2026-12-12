@@ -29,6 +29,7 @@
       class="pa-4"
     >
 
+      <!-- LESSON HEADER -->
       <div class="flex justify-between items-center mb-4">
         <h3 class="text-lg font-semibold">
           Lecke {{ index + 1 }}
@@ -42,12 +43,14 @@
         />
       </div>
 
+      <!-- LESSON TITLE -->
       <v-text-field
         v-model="lesson.title"
         label="Lecke címe"
         variant="outlined"
       />
 
+      <!-- LESSON TYPE SELECTOR -->
       <v-select
         v-model="lesson.type"
         :items="lessonTypes"
@@ -55,8 +58,10 @@
         item-value="value"
         label="Lecke típusa"
         variant="outlined"
+        @update:model-value="onLessonTypeChanged(lesson)"
       />
 
+      <!-- VIDEO URL INPUT -->
       <v-text-field
         v-if="lesson.type === 'video'"
         v-model="lesson.videoUrl"
@@ -64,6 +69,7 @@
         variant="outlined"
       />
 
+      <!-- PDF FILE SELECTOR -->
       <div
         v-if="lesson.type === 'pdf'"
         class="mt-4"
@@ -81,6 +87,12 @@
         </v-alert>
       </div>
 
+      <!-- HTML CONTENT EDITOR -->
+      <RichTextEditor
+        v-if="lesson.type === 'html'"
+        v-model="lesson.htmlContent"
+      />
+
     </v-card>
 
   </div>
@@ -89,7 +101,9 @@
 <script setup>
 import { computed } from 'vue'
 import FileLibraryPicker from '~/components/admin/FileLibraryPicker.vue'
+import RichTextEditor from '~/components/editor/RichTextEditor.vue'
 
+// LESSON TYPES
 const lessonTypes = [
   {
     title: 'Videó',
@@ -98,20 +112,25 @@ const lessonTypes = [
   {
     title: 'PDF',
     value: 'pdf'
-  }
+  },
+  {
+  title: 'HTML',
+  value: 'html'
+}
 ]
 
+// PROPS & EMITS
 const props = defineProps({
   modelValue: {
     type: Array,
     default: () => []
   }
 })
-
 const emit = defineEmits([
   'update:modelValue'
 ])
 
+// LESSONS COMPUTED PROPERTY
 const lessons = computed({
   get: () => props.modelValue,
   set: value => emit(
@@ -120,20 +139,27 @@ const lessons = computed({
   )
 })
 
+// Functions to add lessons
 function addLesson() {
   lessons.value.push({
     title: '',
     type: 'video',
 
-    videoUrl: '',
+    videoUrl: null,
 
     downloadableFiles: [],
 
     htmlContent: ''
   })
 }
-
+// Function to remove a lesson by index
 function removeLesson(index) {
   lessons.value.splice(index, 1)
+}
+// Function to handle lesson type change
+function onLessonTypeChanged(lesson) {
+      lesson.downloadableFiles = []
+      lesson.htmlContent = ''
+      lesson.videoUrl = null
 }
 </script>

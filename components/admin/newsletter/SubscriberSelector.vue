@@ -18,7 +18,7 @@
 
         <v-row class="mb-4" dense>
 
-          <v-col cols="12" md="4">
+          <v-col cols="12" md="3">
             <v-select
               v-model="filterLanguage"
               :items="languages"
@@ -27,7 +27,7 @@
             />
           </v-col>
 
-          <v-col cols="12" md="4">
+          <v-col cols="12" md="3">
             <v-select
               v-model="filterGroup"
               :items="groups"
@@ -38,7 +38,18 @@
             />
           </v-col>
 
-          <v-col cols="12" md="4">
+          <v-col cols="12" md="3">
+            <v-select
+              v-model="filterCampaign"
+              :items="campaigns"
+              item-title="title"
+              item-value="value"
+              label="Kampány"
+              clearable
+            />
+          </v-col>
+
+          <v-col cols="12" md="3">
             <v-text-field
               v-model="search"
               label="Keresés név vagy email alapján"
@@ -164,6 +175,7 @@ const selectorList = ref([])
 const search = ref("")
 const filterLanguage = ref(null)
 const filterGroup = ref(null)
+const filterCampaign = ref(null)
 
 const page = ref(1)
 const itemsPerPage = 10
@@ -194,6 +206,23 @@ const groupMap = computed(() => {
 
   return map
 })
+
+/* CAMPAIGNS */
+const { fetchCampaigns } = useNewsletter()
+
+const { data: campaignsData } = await useAsyncData(
+  'subscriber-selector-campaigns',
+  () => fetchCampaigns()
+)
+
+const campaigns = computed(() =>
+  [...(campaignsData.value || [])]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(campaign => ({
+      title: campaign.name,
+      value: campaign.slug
+    }))
+)
 
 /* TABLE */
 
@@ -264,6 +293,12 @@ const filteredSubscribers = computed(() => {
   if (filterGroup.value) {
     list = list.filter(
       s => s.groups?.includes(filterGroup.value)
+    )
+  }
+
+  if (filterCampaign.value) {
+    list = list.filter(
+      s => s.campaigns?.includes(filterCampaign.value)
     )
   }
 

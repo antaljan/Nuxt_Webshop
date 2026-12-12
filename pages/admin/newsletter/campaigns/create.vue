@@ -58,54 +58,42 @@
         </v-btn>
       </div>
       <div v-for="(email, index) in campaign.newsletters" :key="index">
-<v-card class="p-6 space-y-6">
-  <div class="flex justify-between items-center">
-    <h2 class="text-xl font-semibold">Kampány e-mailek</h2>
-    <v-btn color="primary" prepend-icon="mdi-plus" @click="addEmail">
-      Új e-mail hozzáadása
-    </v-btn>
-  </div>
-
-  <div v-for="(email, index) in campaign.newsletters" :key="index">
-    <v-card class="p-4 mb-4 border-l-4" :class="campaign.type === 'automated' ? 'border-primary' : 'border-success'">
-      
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-semibold">E-mail #{{ index + 1 }}</h3>
-        <v-btn icon="mdi-delete" color="red" variant="text" @click="removeEmail(index)" />
-      </div>
-
-      <div class="flex items-center gap-2 mb-4">
-        <v-btn
-          icon="mdi-eye"
-          variant="text"
-          color="blue"
-          title="Előnézet"
-          @click="openPreview(email)"
-        />
-        <v-select
-          v-model="email.templateId"
-          :items="templateOptions"
-          item-title="subject"
-          item-value="_id"
-          label="Hírlevél sablon kiválasztása"
-          variant="outlined"
-          class="flex-grow"
-          hide-details
-          required
-        />
-      </div>
-      <v-divider class="mb-4" />
-
-      <div v-if="campaign.type === 'broadcast'">
-        <v-text-field
-          v-model="email.sendDate"
-          type="datetime-local"
-          label="Küldési időpont"
-          variant="outlined"
-        />
-        <v-btn variant="text" prepend-icon="mdi-account-multiple" @click="openSubscriberSelector(index)">
-          Címzettek ({{ email.subscribers.length }})
-        </v-btn>
+        <v-card class="p-4 mb-4 border-l-4" :class="campaign.type === 'automated' ? 'border-primary' : 'border-success'">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold">E-mail #{{ index + 1 }}</h3>
+            <v-btn icon="mdi-delete" color="red" variant="text" @click="removeEmail(index)" />
+          </div>
+          <div class="flex items-center gap-2 mb-4">
+            <v-btn
+            icon="mdi-eye"
+            variant="text"
+            color="blue"
+            title="Előnézet"
+            @click="openPreview(email)"
+          />
+          <v-select
+            v-model="email.templateId"
+            :items="templateOptions"
+            item-title="subject"
+            item-value="_id"
+            label="Hírlevél sablon kiválasztása"
+            variant="outlined"
+            class="flex-grow"
+            hide-details
+            required
+          />
+        </div>
+        <v-divider class="mb-4" />
+        <div v-if="campaign.type === 'broadcast'">
+          <v-text-field
+            v-model="email.sendDate"
+            type="datetime-local"
+            label="Küldési időpont"
+            variant="outlined"
+          />
+          <v-btn variant="text" prepend-icon="mdi-account-multiple" @click="openSubscriberSelector(index)">
+            Címzettek ({{ email.subscribers.length }})
+          </v-btn>
       </div>
 
       <div v-else class="flex gap-4 items-center">
@@ -132,8 +120,6 @@
     </v-card>
   </div>
 </v-card>
-      </div>
-    </v-card>
 
     <!-- SAVE BUTTON -->
     <div class="flex justify-end">

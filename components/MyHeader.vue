@@ -28,10 +28,12 @@
           {{ t('menu.blog') }}
         </NuxtLink>
 
-        <!-- SHOP -->
+        <!---- SHOP -->
+         <!--
         <NuxtLink to="/products" class="hover:text-primary">
           {{ t('menu.products') }}
         </NuxtLink>
+        -->
 
         <!-- MY ACCOUNT (user/admin) -->
         <NuxtLink

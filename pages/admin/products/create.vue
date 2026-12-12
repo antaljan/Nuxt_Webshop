@@ -37,46 +37,19 @@
         <label class="font-semibold block mb-2">
           {{ t('admin.products.cover') }}
         </label>
-
-        <input type="file" @change="uploadImage" />
-
-        <div v-if="product.cover" class="mt-4">
-          <v-img :src="product.cover" height="200" class="rounded-xl" />
-        </div>
-      </div>
-
-      <!-- PDF UPLOAD -->
-      <div class="mb-6">
-        <label class="font-semibold block mb-2">
-          {{ t('admin.products.uploadPdf') }}
-        </label>
-
-        <input type="file" accept="application/pdf" @change="handlePdfUpload" />
-
-        <div v-if="uploadedPdfFilename" class="mt-2 text-green-700">
-          {{ uploadedPdfFilename }}
-        </div>
-
-        <!-- Existing PDF -->
-        <div v-if="isEdit && product.downloadableFiles?.length" class="mt-4">
-          <p class="font-semibold">{{ t('admin.products.existingPdfs') }}:</p>
-          <ul class="list-disc ml-6">
-            <li>{{ product.downloadableFiles[0] }}</li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- VIDEO URL -->
-      <div class="mb-6">
-        <label class="font-semibold block mb-2">
-          {{ t('admin.products.videoUrl') }}
-        </label>
-
-        <v-text-field
-          v-model="product.videoUrl"
-          label="https://iframe.mediadelivery.net/embed/..."
-          class="mb-2"
+        <ImageLibraryPicker
+          v-model="product.cover"
         />
+        <div
+          v-if="product.cover"
+          class="mt-4"
+        >
+          <v-img
+            :src="product.cover"
+            height="200"
+            class="rounded-xl"
+          />
+        </div>
       </div>
 
       <!-- LANGUAGE SELECTOR -->
@@ -114,8 +87,16 @@
       <label class="font-semibold block mb-2">
         {{ t('admin.products.fullDescription') }}
       </label>
-
-      <EditorContent :editor="editor" class="border rounded-lg p-4 bg-white" />
+      <RichTextEditor
+        v-model="product.description"
+      />
+      <v-divider class="my-6" />
+      
+      <!-- LESSONS BUILDER -->
+      <ProductLessonBuilder
+        v-if="product.type === 'digital'"
+        v-model="product.lessons"
+      />
 
       <!-- ACTIONS -->
       <div class="flex gap-4 mt-8">
@@ -143,15 +124,26 @@
 <script setup>
 import { useRoute, useRouter } from '#imports'
 import { useI18n } from 'vue-i18n'
-import { Editor, EditorContent } from '@tiptap/vue-3'
-import StarterKit from '@tiptap/starter-kit'
-import { useProductsAdmin } from '~/composables/useProductsAdmin'
 import { useAuth } from '~/composables/useAuth'
+import ProductLessonBuilder from '~/components/admin/ProductLessonBuilder.vue'
+import { useProducts } from '~/composables/useProducts'
+import { toRaw } from 'vue'
+import ImageLibraryPicker from '~/components/admin/ImageLibraryPicker.vue'
+import RichTextEditor from '~/components/editor/RichTextEditor.vue'
 
 /* ---------------------------
     I18N
 --------------------------- */
 const { t } = useI18n()
+
+/* ---------------------------
+    constants
+--------------------------- */
+const {
+  getProduct,
+  createProduct,
+  updateProduct
+} = useProducts()
 
 /* ---------------------------
    AUTH GUARD
@@ -175,11 +167,6 @@ const route = useRoute()
 const router = useRouter()
 
 /* ---------------------------
-    ADMIN PRODUCT COMPOSABLE
---------------------------- */
-const admin = useProductsAdmin()
-
-/* ---------------------------
     EDIT MODE?
 --------------------------- */
 const isEdit = computed(() => !!route.query.edit)
@@ -196,8 +183,7 @@ const product = reactive({
   description: '',
   cover: '',
   price: '',
-  downloadableFiles: [],
-  videoUrl: '',
+  lessons: [],
   type: 'digital',
   language: 'hu'
 })
@@ -208,7 +194,7 @@ const product = reactive({
 if (isEdit.value) {
   const { data } = await useAsyncData(
     `admin-edit-product-${productId.value}`,
-    () => admin.getProduct(productId.value)
+    () => getProduct(productId.value)
   )
 
   if (data.value) {
@@ -217,105 +203,25 @@ if (isEdit.value) {
 }
 
 /* ---------------------------
-    TIPTAP EDITOR
---------------------------- */
-const editor = ref(null)
-
-onMounted(() => {
-  editor.value = new Editor({
-    content: product.description,
-    extensions: [StarterKit],
-    onUpdate: ({ editor }) => {
-      product.description = editor.getHTML()
-    }
-  })
-})
-
-watch(() => product.description, (newContent) => {
-  if (editor.value && editor.value.getHTML() !== newContent) {
-    editor.value.commands.setContent(newContent)
-  }
-})
-
-onBeforeUnmount(() => {
-  editor.value?.destroy()
-})
-
-/* ---------------------------
-    IMAGE UPLOAD
---------------------------- */
-async function uploadImage(event) {
-  const file = event.target.files[0]
-  if (!file) return
-
-  const formData = new FormData()
-  formData.append('image', file)
-
-  const config = useRuntimeConfig()
-  const backendBase = config.public.backendBase
-
-  const res = await $fetch(`${backendBase}/upload`, {
-    method: 'POST',
-    body: formData,
-    credentials: 'include'
-  })
-
-  product.cover = `${backendBase}${res.path}`
-}
-
-/* ---------------------------
-    PDF UPLOAD
---------------------------- */
-const uploadedPdfFilename = ref(null)
-
-async function handlePdfUpload(event) {
-  const file = event.target.files[0]
-  if (!file) return
-
-  const formData = new FormData()
-  // FONTOS: Maradjon 'image', mert a backend ezen a néven várja!
-  formData.append('image', file) 
-
-  try {
-    const res = await $fetch('/api/upload', {
-      method: 'POST',
-      body: formData
-    })
-    uploadedPdfFilename.value = res.filename
-  } catch (err) {
-    console.error('Feltöltési hiba:', err.data?.message || err.message)
-    alert('Hiba: ' + (err.data?.message || 'A fájl nem tölthető fel.'));
-  }
-}
-
-
-
-
-/* ---------------------------
     SAVE PRODUCT
 --------------------------- */
 async function saveProduct() {
   if (!valid.value) return
 
   // Klónozzuk a terméket
-  const payload = JSON.parse(JSON.stringify(product))
+  const payload =
+  structuredClone(
+    toRaw(product)
+  )
   delete payload._id
   delete payload.createdAt
+  delete payload.updatedAt
 
-  // PDF KEZELÉSE: 
-  // Csak akkor írjuk felül a tömböt, ha történt új feltöltés
-  if (uploadedPdfFilename.value) {
-    payload.downloadableFiles = [uploadedPdfFilename.value]
-  } else if (isEdit.value) {
-    // Szerkesztésnél tartsuk meg a már meglévő fájlokat
-    payload.downloadableFiles = product.downloadableFiles || []
-  }
-
-  try {
+   try {
     if (isEdit.value) {
-      await admin.updateProduct(productId.value, payload)
+      await  updateProduct(productId.value, payload)
     } else {
-      await admin.createProduct(payload)
+      await  createProduct(payload)
     }
     router.push('/admin/products')
   } catch (err) {

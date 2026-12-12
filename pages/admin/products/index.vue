@@ -138,14 +138,17 @@
 
 <script setup>
 import { useAuth } from '~/composables/useAuth'
-import { useProductsAdmin } from '~/composables/useProductsAdmin'
+import { useProducts } from '~/composables/useProducts'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 const { loggedIn, isAdmin } = useAuth()
-if (!loggedIn.value || !isAdmin.value) navigateTo('/login')
 
-const admin = useProductsAdmin()
+const {
+  getProducts,
+  deleteProduct
+} = useProducts()
+
 const languageFilter = ref('all')
 
 
@@ -165,7 +168,7 @@ watchEffect(() => {
 
 // Fetch products
 const { data, refresh } = await useAsyncData('admin-products', () =>
-  admin.getAllProducts()
+  getProducts()
 )
 
 const products = computed(() => data.value || [])
@@ -246,7 +249,7 @@ const paginated = computed(() => {
 async function confirmDelete(id) {
   if (!confirm(t('admin.products.confirmDelete'))) return
 
-  await admin.deleteProduct(id)
+  await deleteProduct(id)
   await refresh()
 }
 </script>

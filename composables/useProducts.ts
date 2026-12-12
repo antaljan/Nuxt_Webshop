@@ -1,11 +1,9 @@
 // composables/useProducts.ts
-import { useCookie, useRuntimeConfig, useRoute, navigateTo } from '#imports'
+import { useCookie, useRoute, navigateTo } from '#imports'
 import { useAuth } from '~/composables/useAuth'
 import { useCartDrawer } from '~/composables/useCartDrawer'
 
 export function useProducts() {
-  const config = useRuntimeConfig()
-  const backendBase = config.public.backendBase
 
   // Global cart stored in cookie
   const cart = useCookie('cart', {
@@ -20,28 +18,68 @@ export function useProducts() {
   // -----------------------------
   // GET ALL PRODUCTS
   // -----------------------------
-  async function getProducts() {
-    try {
-      const { data, error } = await useFetch(`${backendBase}/products`)
-      if (error.value) return []
-      return data.value || []
-    } catch {
-      return []
-    }
+async function getProducts() {
+  try {
+    const { data, error } =
+      await useFetch('/api/products')
+    if (error.value) return []
+    return data.value || []
+  } catch {
+    return []
   }
+}
 
   // -----------------------------
   // GET ONE PRODUCT
   // -----------------------------
-  async function getProduct(id: string) {
-    try {
-      const { data, error } = await useFetch(`${backendBase}/products/${id}`)
-      if (error.value) return null
-      return data.value
-    } catch {
-      return null
-    }
+async function getProduct(id: string) {
+  try {
+    const { data, error } =
+      await useFetch(`/api/products/${id}`)
+    if (error.value) return null
+    return data.value
+  } catch {
+    return null
   }
+}
+
+// -----------------------------
+// create a new product
+// -----------------------------
+async function createProduct(payload: any) {
+  return await $fetch('/api/products', {
+    method: 'POST',
+    body: payload
+  })
+}
+
+// -----------------------------
+// update a product
+// -----------------------------
+async function updateProduct(
+  id: string,
+  payload: any
+) {
+  return await $fetch(
+    `/api/products/${id}`,
+    {
+      method: 'PUT',
+      body: payload
+    }
+  )
+}
+
+// -----------------------------
+// delete a product
+// -----------------------------
+async function deleteProduct(id: string) {
+  return await $fetch(
+    `/api/products/${id}`,
+    {
+      method: 'DELETE'
+    }
+  )
+}
 
   // -----------------------------
   // ADD TO CART
@@ -132,6 +170,9 @@ export function useProducts() {
   return {
     getProducts,
     getProduct,
+    createProduct,
+    updateProduct,
+    deleteProduct,
     addToCart,
     removeFromCart,
     clearCart,

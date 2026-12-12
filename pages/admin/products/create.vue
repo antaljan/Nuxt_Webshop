@@ -32,6 +32,11 @@
         class="mb-4"
       />
 
+      <v-text-field
+        v-model="product.landingPageSlug"
+        label="Landing Page Slug"
+      />
+
       <!-- COVER IMAGE UPLOAD -->
       <div class="mb-6">
         <label class="font-semibold block mb-2">
@@ -181,6 +186,7 @@ const product = reactive({
   title: '',
   shortDescription: '',
   description: '',
+  landingPageSlug: '',
   cover: '',
   price: '',
   lessons: [],

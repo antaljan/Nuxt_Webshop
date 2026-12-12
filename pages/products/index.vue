@@ -109,7 +109,8 @@ function goToProduct(id) {
   if (isOwned(id)) {
     return navigateTo(`/user/product/${id}`)
   }
-  return navigateTo(`/products/${id}`)
+  //alert('landingpage slug: ' + products.value.find(p => p._id === id)?.landingPageSlug)
+  return navigateTo(`${products.value.find(p => p._id === id)?.landingPageSlug}`)
 }
 
 const handleAddToCart = (product) => {

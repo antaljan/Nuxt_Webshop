@@ -20,25 +20,27 @@
     <div v-else-if="product && product.title">
       <!-- TERMÉK ALAPADATOK -->
       <h1 class="text-3xl font-bold mb-4">{{ product.title }}</h1>
-      <v-img v-if="product.cover" :src="product.cover" class="w-full max-h-80 object-cover rounded mb-6" />
+      <v-divider class="mb-6" />
       <div class="prose max-w-none mb-8" v-html="product.description" />
-<!-- COACHING LOGIKA -->
-<div v-if="product.type === 'coaching'" class="mb-8 border-t pt-6">
-  <h2 class="text-2xl font-bold mb-6 flex align-center">
-    <v-icon color="primary" class="mr-2">mdi-calendar-clock</v-icon>
-    {{ $t('products.coachingSessions') }}
-  </h2>
+      <v-divider class="mb-6" />
 
-  <!-- 🔥 ITEM-SZINTŰ LISTA -->
-  <v-card
-    v-for="item in relevantItems"
-    :key="item.purchaseId + '-' + item._id"
-    class="mb-4 pa-4"
-    outlined
-    border
-    elevation="1"
-  >
-    <v-row align="center">
+    <!-- COACHING LOGIKA -->
+    <div v-if="product.type === 'coaching'" class="mb-8 border-t pt-6">
+      <h2 class="text-2xl font-bold mb-6 flex align-center">
+        <v-icon color="primary" class="mr-2">mdi-calendar-clock</v-icon>
+          {{ $t('products.coachingSessions') }}
+      </h2>
+
+      <!-- 🔥 ITEM-SZINTŰ LISTA -->
+      <v-card
+        v-for="item in relevantItems"
+        :key="item.purchaseId + '-' + item._id"
+        class="mb-4 pa-4"
+        outlined
+        border
+        elevation="1"
+      >
+      <v-row align="center">
       <v-col cols="12" sm="7">
         <div class="text-overline">
           {{ $t('products.purchaseDetails') }} {{ formatDate(item.purchasedAt) }}
@@ -117,53 +119,15 @@
     </v-row>
   </v-card>
 </div>
+</div>
 
-      <!-- VIDEO SZEKCIÓ -->
-      <div v-if="videoUrl || loadingVideo" class="mb-8 border-t pt-6">
-        <v-card class="mx-auto" max-width="900" elevation="10">
-          <v-card-title class="bg-primary text-white">{{ $t('common.video') }}</v-card-title>     
-          <div style="position:relative;padding-top:56.25%;">
-            <iframe
-              v-if="videoUrl"
-              :src="videoUrl"
-              loading="lazy"
-              style="border:none;position:absolute;top:0;left:0;width:100%;height:100%;"
-              allowfullscreen="true"
-            ></iframe>
-            <div v-else class="absolute inset-0 d-flex align-center justify-center bg-grey-lighten-4">
-              <v-progress-circular indeterminate color="primary"></v-progress-circular>
-            </div>
-          </div>
-        </v-card>
-      </div>
+<!-- DIGITAL PRODUCT LOGIKA -->
+<DigitalProductView
+  v-if="product.type === 'digital'"
+  :product="product"
+  :relevant-items="relevantItems"
+/>
 
-      <!-- PDF DOWNLOADS -->
-      <div v-if="product?.downloadableFiles?.length" class="mb-8 border-t pt-6">
-        <h2 class="text-xl font-semibold mb-4 flex align-center">
-          <v-icon color="primary" class="mr-2">mdi-file-download</v-icon>
-          {{ $t('common.downloadableFiles') }}
-        </h2>
-        <v-list variant="flat" border class="rounded-lg">
-          <v-list-item
-            v-for="file in product.downloadableFiles"
-            :key="file"
-            prepend-icon="mdi-file-pdf-box"
-            @click="downloadPdf(file)"
-            class="cursor-pointer"
-          >
-            <v-list-item-title class="text-blue-600 font-weight-medium">{{ file }}</v-list-item-title>
-            <template v-slot:append>
-              <v-btn icon="mdi-download" variant="text" size="small"></v-btn>
-            </template>
-          </v-list-item>
-        </v-list>
-      </div>
-    </div> <!-- END PRODUCT CONTENT -->
-
-    <!-- 4. NOT FOUND -->
-    <v-alert v-else type="warning" class="mt-10">
-      {{ $t('products.errorMissing') }}
-    </v-alert>
 
     <!-- SCHEDULER MODAL -->
     <v-dialog v-model="schedulerOpen" max-width="900px" persistent scrollable>
@@ -190,6 +154,8 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { useProducts } from '~/composables/useProducts'
+import DigitalProductView from '~/components/user/DigitalProductView.vue'
+
 const { t } = useI18n()
 const { getProduct } = useProducts()
 

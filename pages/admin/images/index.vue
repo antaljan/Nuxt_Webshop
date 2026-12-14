@@ -9,6 +9,18 @@
       </v-btn>
     </div>
 
+    <v-card
+      class="mb-6"
+      variant="tonal"
+    >
+      <v-card-title>
+        Új kép feltöltése
+      </v-card-title>
+      <v-card-text>
+        <ImageUploader @uploaded="handleUpload"/>
+      </v-card-text>
+    </v-card>
+
     <v-row v-if="images && images.length > 0">
       <v-col
         v-for="img in images"
@@ -50,7 +62,7 @@
 </template>
 
 <script setup>
-import { useI18n } from 'vue-i18n'
+import ImageUploader from '@/components/admin/ImageUploader.vue'
 
 // Admin Guard (mivel ez az /admin alatt van)
 definePageMeta({
@@ -82,6 +94,8 @@ async function deleteImage(filename) {
   }
 }
 
-// A nyelvváltás figyelése (MutationObserver) Nuxt-ban szükségtelen, 
-// mert az $t() és a locale automatikusan reaktív.
+async function handleUpload() {
+  await refresh()
+}
+
 </script>

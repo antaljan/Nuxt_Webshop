@@ -112,66 +112,40 @@
 </template>
 
 <script setup lang="ts">
-
 import ImageUploader from '@/components/admin/ImageUploader.vue'
 
+// states
 const dialog = ref(false)
-
-const config =
-  useRuntimeConfig()
-
+const config = useRuntimeConfig()
 const emit =
   defineEmits([
     'update:modelValue',
     'selected'
   ])
 
+// props
 const props =
   defineProps<{
     modelValue?: string
   }>()
 
-const {
-  data: images,
-  refresh
-} = await useFetch(
-  '/api/images'
-)
+// fetsch data
+const {data: images, refresh} = await useFetch('/api/images')
 
-function imageUrl(
-  img: any
-) {
-
+// Funktions
+function imageUrl(img: any) {
   return `${config.public.backendBase}/uploads/${img.filename}`
-
 }
 
-function selectImage(
-  img: any
-) {
-
-  const url =
-    imageUrl(img)
-
-  emit(
-    'update:modelValue',
-    url
-  )
-
-  emit(
-    'selected',
-    url
-  )
-
+function selectImage(img: any) {
+  const url = imageUrl(img)
+  emit('update:modelValue', url)
+  emit('selected', url)
   dialog.value = false
-
 }
 
 async function handleUploadedImage() {
-
   await refresh()
-
 }
-
 
 </script>

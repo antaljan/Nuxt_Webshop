@@ -82,7 +82,7 @@
 
         <v-data-table
           :headers="headers"
-          :items="pagedSubscribers"
+          :items="filteredSubscribers"
           :items-per-page="itemsPerPage"
           v-model:page="page"
           item-key="email"
@@ -325,20 +325,6 @@ const filteredSubscribers = computed(() => {
   return list
 })
 
-/* PAGINATION */
-
-const pagedSubscribers = computed(() => {
-
-  const start =
-    (page.value - 1) * itemsPerPage
-
-  return filteredSubscribers.value.slice(
-    start,
-    start + itemsPerPage
-  )
-
-})
-
 /* COUNTER */
 
 const selectedCount = computed(() =>
@@ -384,5 +370,17 @@ function save() {
   )
 
 }
+
+watch(
+  [
+    search,
+    filterLanguage,
+    filterGroup,
+    filterCampaign
+  ],
+  () => {
+    page.value = 1
+  }
+)
 
 </script>

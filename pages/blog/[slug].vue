@@ -1,5 +1,5 @@
 <template>
-  <section class="py-20 container mx-auto max-w-3xl">
+  <section class="py-20 container mx-auto max-w-3xl px-5 sm:px-6">
 
     <!-- LOADING -->
     <div v-if="pending" class="text-center text-gray-500">

@@ -1,149 +1,211 @@
 <template>
+  <!-- =========================================
+       HEADER
+  ========================================= -->
   <v-app-bar
     flat
     color="background"
     class="border-b border-text/15 text-text"
   >
 
-    <!-- -----------------------------------------
-         DEFAULT LAYOUT: FELSŐ MENÜ
-         (maintenance alatt csak admin)
-    ----------------------------------------- -->
-    <template v-if="layout === 'default'">
-      <!-- MAIN NAV -->
-      <div class="flex items-center gap-6">
+    <!-- =========================================
+         MOBILE NAVIGATION BUTTON
+    ========================================= -->
+    <v-app-bar-nav-icon
+      v-if="showNavigation && mdAndDown"
+      aria-label="Menü megnyitása"
+      @click="mobileMenuOpen = !mobileMenuOpen"
+    />
 
-        <!-- HOME -->
-        <NuxtLink to="/" class="hover:text-primary">
-          {{ t('menu.home') }}
-        </NuxtLink>
+    <!-- =========================================
+         DESKTOP NAVIGATION
+    ========================================= -->
+    <nav
+      v-if="showNavigation && !mdAndDown"
+      class="flex items-center gap-6"
+    >
+      <NuxtLink
+        v-for="item in navigationItems"
+        :key="item.to"
+        :to="item.to"
+        class="hover:text-primary"
+      >
+        {{ item.title }}
+      </NuxtLink>
+    </nav>
 
-        <!-- ABOUT -->
-        <NuxtLink to="/about" class="hover:text-primary">
-          {{ t('menu.about') }}
-        </NuxtLink>
-
-        <!-- BLOG -->
-        <NuxtLink to="/blog" class="hover:text-primary">
-          {{ t('menu.blog') }}
-        </NuxtLink>
-
-        <!---- SHOP -->
-         <!--
-        <NuxtLink to="/products" class="hover:text-primary">
-          {{ t('menu.products') }}
-        </NuxtLink>
-        -->
-
-        <!-- MY ACCOUNT (user/admin) -->
-        <NuxtLink
-          v-if="mode !== 'visitor'"
-          :to="mode === 'admin' ? '/admin' : '/user'"
-          class="hover:text-primary"
-        >
-          {{ t('menu.myaccount') }}
-        </NuxtLink>
-      </div>
-    </template>
-
-    <!-- -----------------------------------------
-         LEAD LAYOUT:
-         nincs felső menü, csak login + language
-    ----------------------------------------- -->
-    <template v-if="layout === 'lead'">
-      <div class="text-lg font-semibold">
-        <!-- üres hely a bal oldalon, hogy a jobb oldali ikonok ne ugorjanak -->
-      </div>
-    </template>
-
-    <!-- -----------------------------------------
-         MAINTENANCE:
-         csak admin lát menüt
-    ----------------------------------------- -->
-    <template v-if="layout === 'maintenance' && mode === 'admin'">
-      <div class="flex items-center gap-6">
-        <NuxtLink to="/" class="hover:text-primary">
-          {{ t('menu.home') }}
-        </NuxtLink>
-        <NuxtLink to="/blog" class="hover:text-primary">
-          {{ t('menu.blog') }}
-        </NuxtLink>
-        <NuxtLink to="/products" class="hover:text-primary">
-          {{ t('menu.products') }}
-        </NuxtLink>
-        <NuxtLink to="/admin" class="hover:text-primary">
-          {{ t('header.myAccount') }}
-        </NuxtLink>
-      </div>
-    </template>
-
+    <!-- =========================================
+         SPACER
+    ========================================= -->
     <v-spacer />
 
-    <!-- -----------------------------------------
-         CART ICON (csak user + visitor, default layout)
-    ----------------------------------------- -->
+    <!-- =========================================
+         CART
+         Only default layout, non-admin
+    ========================================= -->
     <v-btn
       v-if="layout === 'default' && mode !== 'admin'"
       icon
+      aria-label="Kosár"
       @click="openCart"
     >
       <v-badge
+        v-if="cart.length > 0"
         :content="cart.length"
         color="red"
-        v-if="cart.length > 0"
       >
         <v-icon>mdi-cart</v-icon>
       </v-badge>
-      <v-icon v-else>mdi-cart-outline</v-icon>
+
+      <v-icon v-else>
+        mdi-cart-outline
+      </v-icon>
     </v-btn>
 
-    <!-- -----------------------------------------
+    <!-- =========================================
          LANGUAGE SWITCH
-    ----------------------------------------- -->
+    ========================================= -->
     <v-select
       :model-value="locale"
       :items="languages"
       @update:model-value="setLocale($event)"
       density="compact"
       hide-details
-      class="mx-4"
-      style="max-width: 100px"
+      variant="plain"
+      :class="mdAndDown ? 'mx-1' : 'mx-4'"
+      :style="{
+        maxWidth: mdAndDown ? '75px' : '100px',
+        minWidth: mdAndDown ? '65px' : '80px'
+      }"
       item-title="title"
       item-value="value"
+      aria-label="Nyelvválasztás"
     />
 
-    <!-- -----------------------------------------
-         LOGIN / LOGOUT (mindig látszik)
-    ----------------------------------------- -->
-    <v-btn variant="text" @click="onLoginLogout">
-      <v-icon v-if="loggedIn">mdi-logout</v-icon>
-      <v-icon v-else>mdi-login</v-icon>
-      <span class="ml-2">
+    <!-- =========================================
+         LOGIN / LOGOUT
+    ========================================= -->
+    <v-btn
+      :icon="mdAndDown"
+      variant="text"
+      :aria-label="loggedIn ? 'Kijelentkezés' : t('header.login')"
+      @click="onLoginLogout"
+    >
+      <v-icon>
+        {{ loggedIn ? 'mdi-logout' : 'mdi-login' }}
+      </v-icon>
+
+      <span
+        v-if="!mdAndDown"
+        class="ml-2"
+      >
         {{ loggedIn ? user?.name : t('header.login') }}
       </span>
     </v-btn>
 
   </v-app-bar>
+
+  <!-- =========================================
+       MOBILE NAVIGATION DRAWER
+  ========================================= -->
+  <v-navigation-drawer
+    v-if="showNavigation && mdAndDown"
+    v-model="mobileMenuOpen"
+    temporary
+    location="start"
+    :width="280"
+    color="background"
+    class="text-text"
+  >
+
+    <!-- Drawer header -->
+    <div class="px-5 py-5">
+      <div class="text-lg font-semibold">
+        Menü
+      </div>
+    </div>
+
+    <v-divider />
+
+    <!-- Navigation items -->
+    <v-list nav class="mt-3">
+
+      <v-list-item
+        v-for="item in navigationItems"
+        :key="item.to"
+        :to="item.to"
+        :prepend-icon="item.icon"
+        :title="item.title"
+        rounded="lg"
+        @click="closeMobileMenu"
+      />
+
+    </v-list>
+
+  </v-navigation-drawer>
+
 </template>
 
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useDisplay } from 'vuetify'
+
 import { useAuth } from '@/composables/useAuth'
 import { useProducts } from '@/composables/useProducts'
 import { useCartDrawer } from '@/composables/useCartDrawer'
-import { computed } from 'vue'
 
-/* -----------------------------------------
+/* =========================================
    PROPS
------------------------------------------ */
-const props = defineProps({
-  mode: { type: String, default: 'visitor' },     // admin | user | visitor
-  layout: { type: String, default: 'default' }    // default | lead | maintenance
+========================================= */
+const props = withDefaults(
+  defineProps<{
+    mode?: 'admin' | 'user' | 'visitor'
+    layout?: 'default' | 'lead' | 'maintenance'
+  }>(),
+  {
+    mode: 'visitor',
+    layout: 'default'
+  }
+)
+
+/* =========================================
+   ROUTER
+========================================= */
+const route = useRoute()
+
+/* =========================================
+   RESPONSIVE DISPLAY
+========================================= */
+const { mdAndDown } = useDisplay()
+
+const mobileMenuOpen = ref(false)
+
+function closeMobileMenu() {
+  mobileMenuOpen.value = false
+}
+
+/* =========================================
+   NAVIGATION VISIBILITY
+========================================= */
+const showNavigation = computed(() => {
+  if (props.layout === 'default') {
+    return true
+  }
+
+  if (
+    props.layout === 'maintenance' &&
+    props.mode === 'admin'
+  ) {
+    return true
+  }
+
+  return false
 })
 
-/* -----------------------------------------
+/* =========================================
    I18N
------------------------------------------ */
+========================================= */
 const { t, locale, setLocale, locales } = useI18n()
 
 const languages = computed(() =>
@@ -153,29 +215,142 @@ const languages = computed(() =>
   }))
 )
 
-/* -----------------------------------------
+/* =========================================
+   NAVIGATION ITEMS
+========================================= */
+const navigationItems = computed(() => {
+
+  // Maintenance: admin only
+  if (props.layout === 'maintenance') {
+
+    if (props.mode !== 'admin') {
+      return []
+    }
+
+    return [
+      {
+        title: t('menu.home'),
+        to: '/',
+        icon: 'mdi-home-outline'
+      },
+      {
+        title: t('menu.blog'),
+        to: '/blog',
+        icon: 'mdi-post-outline'
+      },
+      {
+        title: t('menu.products'),
+        to: '/products',
+        icon: 'mdi-store-outline'
+      },
+      {
+        title: t('header.myAccount'),
+        to: '/admin',
+        icon: 'mdi-account-circle-outline'
+      }
+    ]
+  }
+
+  // Lead layout: no navigation
+  if (props.layout === 'lead') {
+    return []
+  }
+
+  // Default navigation
+  const items = [
+    {
+      title: t('menu.home'),
+      to: '/',
+      icon: 'mdi-home-outline'
+    },
+    {
+      title: t('menu.about'),
+      to: '/about',
+      icon: 'mdi-information-outline'
+    },
+    {
+      title: t('menu.blog'),
+      to: '/blog',
+      icon: 'mdi-post-outline'
+    }
+  ]
+
+  // Products currently hidden
+  // Can be enabled later.
+
+  // Account navigation
+  if (props.mode !== 'visitor') {
+    items.push({
+      title: t('menu.myaccount'),
+      to: props.mode === 'admin' ? '/admin' : '/user',
+      icon: 'mdi-account-circle-outline'
+    })
+  }
+
+  return items
+})
+
+/* =========================================
    AUTH
------------------------------------------ */
+========================================= */
 const { user, loggedIn, logout } = useAuth()
 
-const onLoginLogout = async () => {
+async function onLoginLogout() {
+
+  closeMobileMenu()
+
   if (loggedIn.value) {
     await logout()
     return
   }
-  const current = useRoute().fullPath
-  navigateTo(`/login?redirect=${encodeURIComponent(current)}`)
+
+  const current = route.fullPath
+
+  await navigateTo(
+    `/login?redirect=${encodeURIComponent(current)}`
+  )
 }
 
-/* -----------------------------------------
+/* =========================================
    CART
------------------------------------------ */
+========================================= */
 const { cart } = useProducts()
+
 const { isOpen } = useCartDrawer()
 
 function openCart() {
+  closeMobileMenu()
   isOpen.value = true
 }
+
+/* =========================================
+   CLOSE MENU ON ROUTE CHANGE
+========================================= */
+watch(
+  () => route.fullPath,
+  () => {
+    closeMobileMenu()
+  }
+)
+
+/* =========================================
+   CLOSE MENU ON DESKTOP
+========================================= */
+watch(mdAndDown, (isMobile) => {
+  if (!isMobile) {
+    closeMobileMenu()
+  }
+})
+
+/* =========================================
+   CLOSE MENU ON LAYOUT CHANGE
+========================================= */
+watch(showNavigation, (visible) => {
+  if (!visible) {
+    closeMobileMenu()
+  }
+})
+
 </script>
 
 <style scoped>

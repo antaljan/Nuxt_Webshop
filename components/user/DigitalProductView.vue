@@ -4,6 +4,27 @@
 
     <!-- LEFT: COURSE NAVIGATION -->
     <v-col cols="12" md="4">
+    <!-- MOBILE NAVIGATION TOGGLE -->
+      <v-btn
+        class="d-md-none mb-4 mobile-lesson-btn"
+        color="primary"
+        variant="outlined"
+        block
+        :aria-expanded="mobileNavigationOpen"
+        @click="mobileNavigationOpen = !mobileNavigationOpen"
+      >
+        <v-icon start>
+          mdi-format-list-bulleted
+        </v-icon>
+        <span class="mobile-lesson-title">
+          {{ selectedLesson?.title || 'Tananyag tartalma' }}
+        </span>
+        <v-icon end>
+          {{ mobileNavigationOpen ? 'mdi-chevron-up' : 'mdi-chevron-down' }}
+        </v-icon>
+      </v-btn>
+
+    <div :class="mobileNavigationOpen ? '' : 'd-none d-md-block'">
     <div
       v-for="section in lessonSections"
       :key="section.id"
@@ -31,7 +52,7 @@
             ? 'tonal'
             : 'elevated'
         "
-        @click="selectedLesson = lesson"
+        @click="selectLesson(lesson)"
       >
         <div class="font-semibold text-sm">
           {{ lesson.title }}
@@ -48,6 +69,7 @@
           </span>
         </div>
       </v-card>
+    </div>
     </div>
     </v-col>
 
@@ -129,12 +151,11 @@
 
     </div>
 
-    <!-- LESSON NAVIGATION -->
+<!-- LESSON NAVIGATION -->
 <div
   v-if="selectedLesson"
-  class="flex justify-between items-center gap-4 mt-8"
+  class="flex justify-between items-center gap-2 mt-8"
 >
-
   <!-- PREVIOUS -->
   <v-btn
     color="primary"
@@ -143,7 +164,12 @@
     :disabled="!hasPreviousLesson"
     @click="previousLesson"
   >
-    Előző lecke
+    <span class="d-none d-sm-inline">
+      Előző lecke
+    </span>
+    <span class="d-sm-none">
+      Előző
+    </span>
   </v-btn>
 
   <!-- NEXT -->
@@ -153,9 +179,13 @@
     :disabled="!hasNextLesson"
     @click="nextLesson"
   >
-    Következő lecke
+    <span class="d-none d-sm-inline">
+      Következő lecke
+    </span>
+    <span class="d-sm-none">
+      Következő
+    </span>
   </v-btn>
-
 </div>
    
   </v-col>
@@ -164,6 +194,9 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify'
+
+const display = useDisplay()
 
 // PROPS
 const props = defineProps({
@@ -362,4 +395,30 @@ function nextLesson() {
     actualLessons.value[currentLessonIndex.value + 1]
 }
 
+// Mobile lesson navigation
+const mobileNavigationOpen = ref(false)
+
+function selectLesson(lesson) {
+  selectedLesson.value = lesson
+  mobileNavigationOpen.value = false
+}
+
 </script>
+<style scoped>
+.mobile-lesson-btn {
+  max-width: 100%;
+  min-width: 0;
+  text-transform: none;
+}
+
+.mobile-lesson-title {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 0.8rem;
+}
+</style>

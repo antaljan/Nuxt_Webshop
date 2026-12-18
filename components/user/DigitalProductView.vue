@@ -1,17 +1,14 @@
 <template>
   <div>
+  <v-row>
 
-<v-row>
-
-  <!-- LEFT: COURSE NAVIGATION -->
-  <v-col cols="12" md="4">
-
+    <!-- LEFT: COURSE NAVIGATION -->
+    <v-col cols="12" md="4">
     <div
       v-for="section in lessonSections"
       :key="section.id"
       class="mb-6"
     >
-
       <!-- SECTION TITLE -->
       <h3
         v-if="section.title"
@@ -19,7 +16,6 @@
       >
         {{ section.title }}
       </h3>
-
       <!-- LESSONS -->
       <v-card
         v-for="lesson in section.lessons"
@@ -37,41 +33,32 @@
         "
         @click="selectedLesson = lesson"
       >
-
         <div class="font-semibold text-sm">
           {{ lesson.title }}
         </div>
-
         <div class="text-caption mt-1">
           <span v-if="lesson.type === 'video'">
             🎥 Videó
           </span>
-
           <span v-else-if="lesson.type === 'pdf'">
             📄 PDF
           </span>
-
           <span v-else-if="lesson.type === 'html'">
             📝 HTML
           </span>
         </div>
-
       </v-card>
-
     </div>
+    </v-col>
 
-  </v-col>
-
-  <!-- RIGHT: LESSON CONTENT -->
-  <v-col cols="12" md="8">
+    <!-- RIGHT: LESSON CONTENT -->
+    <v-col cols="12" md="8">
 
     <!-- ACTIVE LESSON -->
     <div v-if="selectedLesson">
-
       <h3 class="text-xl font-bold mb-4">
         {{ selectedLesson.title }}
       </h3>
-
            <!-- VIDEO -->
         <div v-if="selectedLesson.type === 'video'">
             <div
@@ -141,11 +128,38 @@
         </div>
 
     </div>
+
+    <!-- LESSON NAVIGATION -->
+<div
+  v-if="selectedLesson"
+  class="flex justify-between items-center gap-4 mt-8"
+>
+
+  <!-- PREVIOUS -->
+  <v-btn
+    color="primary"
+    variant="outlined"
+    prepend-icon="mdi-chevron-left"
+    :disabled="!hasPreviousLesson"
+    @click="previousLesson"
+  >
+    Előző lecke
+  </v-btn>
+
+  <!-- NEXT -->
+  <v-btn
+    color="primary"
+    append-icon="mdi-chevron-right"
+    :disabled="!hasNextLesson"
+    @click="nextLesson"
+  >
+    Következő lecke
+  </v-btn>
+
+</div>
    
-
   </v-col>
-
-</v-row>
+  </v-row>
   </div>
 </template>
 
@@ -200,6 +214,31 @@ const lessonSections = computed(() => {
   return sections
 })
 
+// Actual learning lessons (sections excluded)
+const actualLessons = computed(() =>
+  (props.product.lessons || []).filter(
+    lesson => lesson.type !== 'section'
+  )
+)
+
+// Currently selected lesson index
+const currentLessonIndex = computed(() =>
+  actualLessons.value.findIndex(
+    lesson => lesson.id === selectedLesson.value?.id
+  )
+)
+
+// Navigation availability
+const hasPreviousLesson = computed(() =>
+  currentLessonIndex.value > 0
+)
+
+const hasNextLesson = computed(() =>
+  currentLessonIndex.value >= 0 &&
+  currentLessonIndex.value < actualLessons.value.length - 1
+)
+
+// onMounted
 onMounted(() => {
   selectedLesson.value =
     props.product.lessons?.find(
@@ -210,30 +249,52 @@ onMounted(() => {
 // watch
 watch(
   () => selectedLesson.value,
-  async lesson => {
-    if ( !lesson || lesson.type !== 'video') {
-      secureVideoUrl.value = null
-      loadingVideo.value = false
+  async (lesson, _previousLesson, onCleanup) => {
+
+    // Invalidate previous request results
+    let cancelled = false
+
+    onCleanup(() => {
+      cancelled = true
+    })
+
+    // Reset previous video state
+    secureVideoUrl.value = null
+    loadingVideo.value = false
+
+    if (!lesson || lesson.type !== 'video') {
       return
     }
+
     const purchaseItem = props.relevantItems?.[0]
-    if (!purchaseItem) {return}
+
+    if (!purchaseItem) return
+
     loadingVideo.value = true
+
     try {
-      const res = await $fetch('/api/user/video-token',
-            {
-            query: {
-                purchaseId: purchaseItem.purchaseId,
-                itemId: purchaseItem._id,
-                lessonId: lesson.id
-            }
-            }
-        )
+      const res = await $fetch('/api/user/video-token', {
+        query: {
+          purchaseId: purchaseItem.purchaseId,
+          itemId: purchaseItem._id,
+          lessonId: lesson.id
+        }
+      })
+
+      // Ignore outdated responses
+      if (cancelled) return
+
       secureVideoUrl.value = res.url
+
     } catch (err) {
-      console.error('Video token error:', err)
+      if (!cancelled) {
+        console.error('Video token error:', err)
+      }
+
     } finally {
-      loadingVideo.value = false
+      if (!cancelled) {
+        loadingVideo.value = false
+      }
     }
   },
   {
@@ -283,6 +344,22 @@ async function downloadPdf(file) {
       err
     )
   }
+}
+
+// Navigate to previous lesson
+function previousLesson() {
+  if (!hasPreviousLesson.value) return
+
+  selectedLesson.value =
+    actualLessons.value[currentLessonIndex.value - 1]
+}
+
+// Navigate to next lesson
+function nextLesson() {
+  if (!hasNextLesson.value) return
+
+  selectedLesson.value =
+    actualLessons.value[currentLessonIndex.value + 1]
 }
 
 </script>

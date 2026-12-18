@@ -35,64 +35,88 @@
       @drop.prevent="onDrop(index)"
     >
 
-      <!-- LESSON HEADER -->
-      <div class="flex justify-between items-center mb-4">
+<!-- LESSON HEADER -->
+<div class="flex justify-between items-center mb-4">
 
-        <div class="flex items-center gap-2">
+  <div class="flex items-center gap-2 min-w-0">
 
-          <!-- DRAG HANDLE -->
-          <v-btn
-            icon="mdi-drag"
-            variant="text"
-            size="small"
-            draggable="true"
-            aria-label="Lecke áthúzása"
-            class="drag-handle"
-            @dragstart="onDragStart(index, $event)"
-            @dragend="onDragEnd"
-          />
+    <!-- DRAG HANDLE -->
+    <v-btn
+      icon="mdi-drag"
+      variant="text"
+      size="small"
+      draggable="true"
+      aria-label="Lecke áthúzása"
+      class="drag-handle"
+      @dragstart="onDragStart(index, $event)"
+      @dragend="onDragEnd"
+    />
 
-          <h3 class="text-lg font-semibold">
-            Lecke {{ index + 1 }}
-          </h3>
+    <!-- LESSON NUMBER + TITLE -->
+    <div class="flex items-center gap-2 min-w-0">
 
-        </div>
+      <h3 class="text-lg font-semibold whitespace-nowrap">
+        Lecke {{ index + 1 }}
+      </h3>
 
-        <div class="flex items-center">
+      <span
+        v-if="isCollapsed(lesson)"
+        class="text-sm opacity-70 truncate"
+      >
+        {{ lesson.title || 'Névtelen lecke' }}
+      </span>
 
-          <!-- MOVE UP -->
-          <v-btn
-            icon="mdi-chevron-up"
-            variant="text"
-            size="small"
-            :disabled="index === 0"
-            aria-label="Lecke feljebb mozgatása"
-            @click="moveLesson(index, -1)"
-          />
+    </div>
 
-          <!-- MOVE DOWN -->
-          <v-btn
-            icon="mdi-chevron-down"
-            variant="text"
-            size="small"
-            :disabled="index === lessons.length - 1"
-            aria-label="Lecke lejjebb mozgatása"
-            @click="moveLesson(index, 1)"
-          />
+  </div>
 
-          <!-- DELETE -->
-          <v-btn
-            icon="mdi-delete"
-            color="red"
-            variant="text"
-            size="small"
-            aria-label="Lecke törlése"
-            @click="removeLesson(index)"
-          />
+  <div class="flex items-center">
 
-        </div>
-      </div>
+    <!-- MOVE UP -->
+    <v-btn
+      icon="mdi-arrow-up-bold"
+      variant="text"
+      size="small"
+      :disabled="index === 0"
+      aria-label="Lecke feljebb mozgatása"
+      @click="moveLesson(index, -1)"
+    />
 
+    <!-- MOVE DOWN -->
+    <v-btn
+      icon="mdi-arrow-down-bold"
+      variant="text"
+      size="small"
+      :disabled="index === lessons.length - 1"
+      aria-label="Lecke lejjebb mozgatása"
+      @click="moveLesson(index, 1)"
+    />
+
+    <v-divider vertical class="mx-2"/>
+
+    <!-- COLLAPSE / EXPAND -->
+    <v-btn
+      :icon="isCollapsed(lesson) ? 'mdi-unfold-more-horizontal' : 'mdi-unfold-less-horizontal'"
+      variant="text"
+      size="small"
+      :aria-label="isCollapsed(lesson) ? 'Lecke kinyitása' : 'Lecke becsukása'"
+      @click="toggleLesson(lesson)"
+    />
+
+    <!-- DELETE -->
+    <v-btn
+      icon="mdi-delete"
+      color="red"
+      variant="text"
+      size="small"
+      aria-label="Lecke törlése"
+      @click="removeLesson(index)"
+    />
+
+  </div>
+</div>
+<!-- COLLAPSIBLE LESSON CONTENT -->
+<div v-show="!isCollapsed(lesson)">
       <!-- LESSON TITLE -->
       <v-text-field
         v-model="lesson.title"
@@ -143,14 +167,14 @@
         v-if="lesson.type === 'html'"
         v-model="lesson.htmlContent"
       />
-
+      </div>
     </v-card>
 
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef, toRaw } from 'vue'
 
 import FileLibraryPicker from '~/components/admin/FileLibraryPicker.vue'
 import RichTextEditor from '~/components/editor/RichTextEditor.vue'
@@ -291,6 +315,28 @@ function onDragEnd() {
   draggedIndex.value = null
   dragOverIndex.value = null
 }
+
+// open&close of leassons
+const collapsedLessons = shallowRef(new Set())
+
+function isCollapsed(lesson) {
+  return collapsedLessons.value.has(toRaw(lesson))
+}
+
+function toggleLesson(lesson) {
+  const rawLesson = toRaw(lesson)
+
+  const updated = new Set(collapsedLessons.value)
+
+  if (updated.has(rawLesson)) {
+    updated.delete(rawLesson)
+  } else {
+    updated.add(rawLesson)
+  }
+
+  collapsedLessons.value = updated
+}
+
 </script>
 
 <style scoped>

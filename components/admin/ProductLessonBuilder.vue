@@ -55,9 +55,12 @@
     <!-- LESSON NUMBER + TITLE -->
     <div class="flex items-center gap-2 min-w-0">
 
-      <h3 class="text-lg font-semibold whitespace-nowrap">
-        Lecke {{ index + 1 }}
-      </h3>
+<h3 class="text-lg font-semibold whitespace-nowrap">
+  {{ lesson.type === 'section'
+      ? 'Szakasz'
+      : `Lecke ${getLessonNumber(index)}`
+  }}
+</h3>
 
       <span
         v-if="isCollapsed(lesson)"
@@ -117,12 +120,16 @@
 </div>
 <!-- COLLAPSIBLE LESSON CONTENT -->
 <div v-show="!isCollapsed(lesson)">
-      <!-- LESSON TITLE -->
-      <v-text-field
-        v-model="lesson.title"
-        label="Lecke címe"
-        variant="outlined"
-      />
+<!-- LESSON / SECTION TITLE -->
+<v-text-field
+  v-model="lesson.title"
+  :label="
+    lesson.type === 'section'
+      ? 'Szakasz címe'
+      : 'Lecke címe'
+  "
+  variant="outlined"
+/>
 
       <!-- LESSON TYPE -->
       <v-select
@@ -192,6 +199,10 @@ const lessonTypes = [
   {
     title: 'HTML',
     value: 'html'
+  },
+  {
+    title: 'Szakasz / Section',
+    value: 'section'
   }
 ]
 
@@ -335,6 +346,13 @@ function toggleLesson(lesson) {
   }
 
   collapsedLessons.value = updated
+}
+
+function getLessonNumber(index) {
+  return lessons.value
+    .slice(0, index + 1)
+    .filter(lesson => lesson.type !== 'section')
+    .length
 }
 
 </script>

@@ -1,47 +1,78 @@
 <template>
   <div>
 
-    <!-- LESSON LIST -->
-    <v-card
-      v-for="lesson in product.lessons"
-      :key="lesson.id"
-      class="mb-4 pa-4 cursor-pointer"
-      :color="
-        selectedLesson?.id === lesson.id
-          ? 'primary'
-          : undefined
-      "
-      :variant="
-        selectedLesson?.id === lesson.id
-          ? 'tonal'
-          : 'elevated'
-      "
-      @click="selectedLesson = lesson"
+<v-row>
+
+  <!-- LEFT: COURSE NAVIGATION -->
+  <v-col cols="12" md="4">
+
+    <div
+      v-for="section in lessonSections"
+      :key="section.id"
+      class="mb-6"
     >
-      <div class="font-semibold">
-        {{ lesson.title }}
-      </div>
-      <div class="text-caption">
-        <span v-if="lesson.type === 'video'">
-          🎥 Videó
-        </span>
-        <span v-else-if="lesson.type === 'pdf'">
-          📄 PDF
-        </span>
-        <span v-else-if="lesson.type === 'html'">
-          📝 HTML
-        </span>
-      </div>
-    </v-card>
-    <v-divider class="my-6" />
+
+      <!-- SECTION TITLE -->
+      <h3
+        v-if="section.title"
+        class="text-lg font-bold mb-3"
+      >
+        {{ section.title }}
+      </h3>
+
+      <!-- LESSONS -->
+      <v-card
+        v-for="lesson in section.lessons"
+        :key="lesson.id"
+        class="mb-2 pa-3 cursor-pointer"
+        :color="
+          selectedLesson?.id === lesson.id
+            ? 'primary'
+            : undefined
+        "
+        :variant="
+          selectedLesson?.id === lesson.id
+            ? 'tonal'
+            : 'elevated'
+        "
+        @click="selectedLesson = lesson"
+      >
+
+        <div class="font-semibold text-sm">
+          {{ lesson.title }}
+        </div>
+
+        <div class="text-caption mt-1">
+          <span v-if="lesson.type === 'video'">
+            🎥 Videó
+          </span>
+
+          <span v-else-if="lesson.type === 'pdf'">
+            📄 PDF
+          </span>
+
+          <span v-else-if="lesson.type === 'html'">
+            📝 HTML
+          </span>
+        </div>
+
+      </v-card>
+
+    </div>
+
+  </v-col>
+
+  <!-- RIGHT: LESSON CONTENT -->
+  <v-col cols="12" md="8">
 
     <!-- ACTIVE LESSON -->
     <div v-if="selectedLesson">
+
       <h3 class="text-xl font-bold mb-4">
         {{ selectedLesson.title }}
       </h3>
 
-        <!-- VIDEO -->
+           <!-- VIDEO -->
         <div v-if="selectedLesson.type === 'video'">
             <div
                 style="
@@ -110,7 +141,11 @@
         </div>
 
     </div>
+   
 
+  </v-col>
+
+</v-row>
   </div>
 </template>
 
@@ -132,13 +167,44 @@ const props = defineProps({
 const secureVideoUrl = ref(null)
 const loadingVideo = ref(false)
 const selectedLesson = ref(null)
-onMounted(() => {
-  if (
-    props.product?.lessons?.length
-  ) {
-    selectedLesson.value =
-      props.product.lessons[0]
+
+// computed lessonSection
+const lessonSections = computed(() => {
+  const sections = []
+  let currentSection = null
+
+  for (const lesson of props.product.lessons || []) {
+    if (lesson.type === 'section') {
+      currentSection = {
+        id: lesson.id,
+        title: lesson.title,
+        lessons: []
+      }
+
+      sections.push(currentSection)
+    } else {
+      if (!currentSection) {
+        currentSection = {
+          id: 'default',
+          title: '',
+          lessons: []
+        }
+
+        sections.push(currentSection)
+      }
+
+      currentSection.lessons.push(lesson)
+    }
   }
+
+  return sections
+})
+
+onMounted(() => {
+  selectedLesson.value =
+    props.product.lessons?.find(
+      lesson => lesson.type !== 'section'
+    ) || null
 })
 
 // watch
@@ -174,7 +240,6 @@ watch(
     immediate: true
   }
 )
-
 
 // DOWNLOAD PDF
 async function downloadPdf(file) {

@@ -1,6 +1,7 @@
 <template>
   <div class="flex flex-col gap-4">
 
+    <!-- HEADER -->
     <div class="flex justify-between items-center">
       <h2 class="text-xl font-semibold">
         Leckék
@@ -15,6 +16,7 @@
       </v-btn>
     </div>
 
+    <!-- EMPTY STATE -->
     <v-alert
       v-if="!lessons.length"
       type="info"
@@ -23,24 +25,72 @@
       Még nincs lecke létrehozva.
     </v-alert>
 
+    <!-- LESSON CARDS -->
     <v-card
       v-for="(lesson, index) in lessons"
-      :key="lesson.id || index"
-      class="pa-4"
+      :key="lesson.id ?? lesson"
+      class="pa-4 lesson-card"
+      :class="{ 'lesson-drag-over': dragOverIndex === index && draggedIndex !== index }"
+      @dragover.prevent="onDragOver(index, $event)"
+      @drop.prevent="onDrop(index)"
     >
 
       <!-- LESSON HEADER -->
       <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-semibold">
-          Lecke {{ index + 1 }}
-        </h3>
 
-        <v-btn
-          icon="mdi-delete"
-          color="red"
-          variant="text"
-          @click="removeLesson(index)"
-        />
+        <div class="flex items-center gap-2">
+
+          <!-- DRAG HANDLE -->
+          <v-btn
+            icon="mdi-drag"
+            variant="text"
+            size="small"
+            draggable="true"
+            aria-label="Lecke áthúzása"
+            class="drag-handle"
+            @dragstart="onDragStart(index, $event)"
+            @dragend="onDragEnd"
+          />
+
+          <h3 class="text-lg font-semibold">
+            Lecke {{ index + 1 }}
+          </h3>
+
+        </div>
+
+        <div class="flex items-center">
+
+          <!-- MOVE UP -->
+          <v-btn
+            icon="mdi-chevron-up"
+            variant="text"
+            size="small"
+            :disabled="index === 0"
+            aria-label="Lecke feljebb mozgatása"
+            @click="moveLesson(index, -1)"
+          />
+
+          <!-- MOVE DOWN -->
+          <v-btn
+            icon="mdi-chevron-down"
+            variant="text"
+            size="small"
+            :disabled="index === lessons.length - 1"
+            aria-label="Lecke lejjebb mozgatása"
+            @click="moveLesson(index, 1)"
+          />
+
+          <!-- DELETE -->
+          <v-btn
+            icon="mdi-delete"
+            color="red"
+            variant="text"
+            size="small"
+            aria-label="Lecke törlése"
+            @click="removeLesson(index)"
+          />
+
+        </div>
       </div>
 
       <!-- LESSON TITLE -->
@@ -50,7 +100,7 @@
         variant="outlined"
       />
 
-      <!-- LESSON TYPE SELECTOR -->
+      <!-- LESSON TYPE -->
       <v-select
         v-model="lesson.type"
         :items="lessonTypes"
@@ -61,7 +111,7 @@
         @update:model-value="onLessonTypeChanged(lesson)"
       />
 
-      <!-- VIDEO URL INPUT -->
+      <!-- VIDEO -->
       <v-text-field
         v-if="lesson.type === 'video'"
         v-model="lesson.videoUrl"
@@ -69,7 +119,7 @@
         variant="outlined"
       />
 
-      <!-- PDF FILE SELECTOR -->
+      <!-- PDF -->
       <div
         v-if="lesson.type === 'pdf'"
         class="mt-4"
@@ -77,6 +127,7 @@
         <FileLibraryPicker
           v-model="lesson.downloadableFiles[0]"
         />
+
         <v-alert
           v-if="lesson.downloadableFiles?.[0]"
           type="success"
@@ -87,7 +138,7 @@
         </v-alert>
       </div>
 
-      <!-- HTML CONTENT EDITOR -->
+      <!-- HTML -->
       <RichTextEditor
         v-if="lesson.type === 'html'"
         v-model="lesson.htmlContent"
@@ -99,7 +150,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+
 import FileLibraryPicker from '~/components/admin/FileLibraryPicker.vue'
 import RichTextEditor from '~/components/editor/RichTextEditor.vue'
 
@@ -114,9 +166,9 @@ const lessonTypes = [
     value: 'pdf'
   },
   {
-  title: 'HTML',
-  value: 'html'
-}
+    title: 'HTML',
+    value: 'html'
+  }
 ]
 
 // PROPS & EMITS
@@ -126,40 +178,136 @@ const props = defineProps({
     default: () => []
   }
 })
-const emit = defineEmits([
-  'update:modelValue'
-])
 
-// LESSONS COMPUTED PROPERTY
+const emit = defineEmits(['update:modelValue'])
+
+// LESSONS
 const lessons = computed({
   get: () => props.modelValue,
-  set: value => emit(
-    'update:modelValue',
-    value
-  )
+  set: value => emit('update:modelValue', value)
 })
 
-// Functions to add lessons
+// DRAG STATE
+const draggedIndex = ref(null)
+const dragOverIndex = ref(null)
+
+// ADD LESSON
 function addLesson() {
-  lessons.value.push({
+  const newLesson = {
     title: '',
     type: 'video',
-
     videoUrl: null,
-
     downloadableFiles: [],
-
     htmlContent: ''
-  })
+  }
+
+  lessons.value = [
+    ...lessons.value,
+    newLesson
+  ]
 }
-// Function to remove a lesson by index
+
+// REMOVE LESSON
 function removeLesson(index) {
-  lessons.value.splice(index, 1)
+  lessons.value = lessons.value.filter(
+    (_, i) => i !== index
+  )
 }
-// Function to handle lesson type change
+
+// LESSON TYPE CHANGE
 function onLessonTypeChanged(lesson) {
-      lesson.downloadableFiles = []
-      lesson.htmlContent = ''
-      lesson.videoUrl = null
+  lesson.downloadableFiles = []
+  lesson.htmlContent = ''
+  lesson.videoUrl = null
+}
+
+// MOVE LESSON UP / DOWN
+function moveLesson(index, direction) {
+  const targetIndex = index + direction
+
+  if (
+    targetIndex < 0 ||
+    targetIndex >= lessons.value.length
+  ) {
+    return
+  }
+
+  const updated = [...lessons.value]
+
+  const [movedLesson] = updated.splice(index, 1)
+
+  updated.splice(targetIndex, 0, movedLesson)
+
+  lessons.value = updated
+}
+
+// DRAG START
+function onDragStart(index, event) {
+  draggedIndex.value = index
+  dragOverIndex.value = null
+
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', String(index))
+  }
+}
+
+// DRAG OVER
+function onDragOver(index, event) {
+  if (draggedIndex.value === null) return
+
+  dragOverIndex.value = index
+
+  if (event.dataTransfer) {
+    event.dataTransfer.dropEffect = 'move'
+  }
+}
+
+// DROP
+function onDrop(targetIndex) {
+  const sourceIndex = draggedIndex.value
+
+  if (
+    sourceIndex === null ||
+    sourceIndex === targetIndex
+  ) {
+    onDragEnd()
+    return
+  }
+
+  const updated = [...lessons.value]
+
+  const [movedLesson] = updated.splice(sourceIndex, 1)
+
+  updated.splice(targetIndex, 0, movedLesson)
+
+  lessons.value = updated
+
+  onDragEnd()
+}
+
+// DRAG END
+function onDragEnd() {
+  draggedIndex.value = null
+  dragOverIndex.value = null
 }
 </script>
+
+<style scoped>
+.lesson-card {
+  transition: border-color 0.2s ease;
+  border: 2px solid transparent;
+}
+
+.lesson-drag-over {
+  border-color: rgb(var(--v-theme-primary));
+}
+
+.drag-handle {
+  cursor: grab;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+</style>

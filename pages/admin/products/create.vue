@@ -215,10 +215,7 @@ async function saveProduct() {
   if (!valid.value) return
 
   // Klónozzuk a terméket
-  const payload =
-  structuredClone(
-    toRaw(product)
-  )
+  const payload = JSON.parse(JSON.stringify(product))
   delete payload._id
   delete payload.createdAt
   delete payload.updatedAt

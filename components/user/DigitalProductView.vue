@@ -1,5 +1,26 @@
 <template>
   <div>
+    <!-- LEARNING PROGRESS -->
+    <div
+      v-if="progressLoaded && actualLessons.length"
+      class="mb-6"
+    >
+      <div class="flex justify-between items-center mb-2">
+        <span class="text-sm font-semibold">
+          Tanulási előrehaladás
+        </span>
+        <span class="text-sm">
+          {{ completedCount }} / {{ actualLessons.length }}
+          lecke ({{ progressPercent }}%)
+        </span>
+      </div>
+      <v-progress-linear
+        :model-value="progressPercent"
+        color="success"
+        height="10"
+        rounded
+      />
+    </div>
   <v-row>
 
     <!-- LEFT: COURSE NAVIGATION -->
@@ -57,6 +78,14 @@
         <div class="font-semibold text-sm">
           {{ lesson.title }}
         </div>
+        <v-icon
+          v-if="completedLessons.includes(lesson.id)"
+          color="success"
+          size="small"
+          class="ml-2"
+        >
+          mdi-check-circle
+        </v-icon>
         <div class="text-caption mt-1">
           <span v-if="lesson.type === 'video'">
             🎥 Videó
@@ -150,7 +179,29 @@
         </div>
 
     </div>
-
+<!-- LESSON COMPLETION -->
+<div
+  v-if="selectedLesson"
+  class="flex justify-end mt-6"
+>
+  <v-btn
+    :color="isLessonCompleted ? 'success' : 'primary'"
+    :variant="isLessonCompleted ? 'outlined' : 'tonal'"
+    :prepend-icon="
+      isLessonCompleted
+        ? 'mdi-check-circle'
+        : 'mdi-check-circle-outline'
+    "
+    :loading="savingCompletion"
+    :disabled="!progressLoaded || savingCompletion"
+    @click="toggleLessonCompletion"
+  >
+    {{ isLessonCompleted
+      ? 'Teljesítés visszavonása'
+      : 'Lecke teljesítve'
+    }}
+  </v-btn>
+</div>
 <!-- LESSON NAVIGATION -->
 <div
   v-if="selectedLesson"
@@ -214,12 +265,23 @@ const props = defineProps({
 const secureVideoUrl = ref(null)
 const loadingVideo = ref(false)
 const selectedLesson = ref(null)
+const progressLoaded = ref(false)
+const loadingProgress = ref(false)
+const savingProgress = ref(false)
+const completedLessons = ref([])
+const savingCompletion = ref(false)
+
+const isLessonCompleted = computed(() => {
+  const lessonId = selectedLesson.value?.id
+
+  return !!lessonId &&
+    completedLessons.value.includes(lessonId)
+})
 
 // computed lessonSection
 const lessonSections = computed(() => {
   const sections = []
   let currentSection = null
-
   for (const lesson of props.product.lessons || []) {
     if (lesson.type === 'section') {
       currentSection = {
@@ -227,7 +289,6 @@ const lessonSections = computed(() => {
         title: lesson.title,
         lessons: []
       }
-
       sections.push(currentSection)
     } else {
       if (!currentSection) {
@@ -236,14 +297,11 @@ const lessonSections = computed(() => {
           title: '',
           lessons: []
         }
-
         sections.push(currentSection)
       }
-
       currentSection.lessons.push(lesson)
     }
   }
-
   return sections
 })
 
@@ -253,6 +311,19 @@ const actualLessons = computed(() =>
     lesson => lesson.type !== 'section'
   )
 )
+// progress calculation
+const completedCount = computed(() =>
+  actualLessons.value.filter(lesson =>
+    completedLessons.value.includes(lesson.id)
+  ).length
+)
+const progressPercent = computed(() => {
+  const total = actualLessons.value.length
+  if (!total) return 0
+  return Math.round(
+    (completedCount.value / total) * 100
+  )
+})
 
 // Currently selected lesson index
 const currentLessonIndex = computed(() =>
@@ -272,39 +343,44 @@ const hasNextLesson = computed(() =>
 )
 
 // onMounted
-onMounted(() => {
-  selectedLesson.value =
-    props.product.lessons?.find(
-      lesson => lesson.type !== 'section'
-    ) || null
+onMounted(async () => {
+  loadingProgress.value = true
+  try {
+    const progress = await $fetch(`/api/user/learning-progress/${props.product._id}`)
+    completedLessons.value = Array.isArray(progress.completedLessons)
+      ? progress.completedLessons
+      : []
+    const lastLesson = actualLessons.value.find(lesson => lesson.id === progress.lastLessonId)
+    selectedLesson.value = lastLesson || actualLessons.value[0] || null
+  } catch (err) {
+    console.error('Learning progress load error:', err)
+    // Fallback: first real lesson
+    selectedLesson.value =
+      actualLessons.value[0] || null
+  } finally {
+    progressLoaded.value = true
+    loadingProgress.value = false
+  }
 })
 
-// watch
+// watch for video-token
 watch(
   () => selectedLesson.value,
   async (lesson, _previousLesson, onCleanup) => {
-
     // Invalidate previous request results
     let cancelled = false
-
     onCleanup(() => {
       cancelled = true
     })
-
     // Reset previous video state
     secureVideoUrl.value = null
     loadingVideo.value = false
-
     if (!lesson || lesson.type !== 'video') {
       return
     }
-
     const purchaseItem = props.relevantItems?.[0]
-
     if (!purchaseItem) return
-
     loadingVideo.value = true
-
     try {
       const res = await $fetch('/api/user/video-token', {
         query: {
@@ -313,17 +389,13 @@ watch(
           lessonId: lesson.id
         }
       })
-
       // Ignore outdated responses
       if (cancelled) return
-
       secureVideoUrl.value = res.url
-
     } catch (err) {
       if (!cancelled) {
         console.error('Video token error:', err)
       }
-
     } finally {
       if (!cancelled) {
         loadingVideo.value = false
@@ -332,6 +404,15 @@ watch(
   },
   {
     immediate: true
+  }
+)
+// watch for leassons progress
+watch(
+  () => selectedLesson.value?.id,
+  (lessonId) => {
+    if (!progressLoaded.value || !lessonId) return
+
+    saveLastLesson(lessonId)
   }
 )
 
@@ -401,6 +482,60 @@ const mobileNavigationOpen = ref(false)
 function selectLesson(lesson) {
   selectedLesson.value = lesson
   mobileNavigationOpen.value = false
+}
+
+// Save last leasson
+async function saveLastLesson(lessonId) {
+  if (!progressLoaded.value || !lessonId) return
+  savingProgress.value = true
+  try {
+    await $fetch(
+      `/api/user/learning-progress/${props.product._id}`,
+      {
+        method: 'PATCH',
+        body: {
+          lastLessonId: lessonId
+        }
+      }
+    )
+  } catch (err) {
+    console.error('Learning progress save error:', err)
+  } finally {
+    savingProgress.value = false
+  }
+}
+
+// leasson complet/uncomplet
+async function toggleLessonCompletion() {
+  const lessonId = selectedLesson.value?.id
+  if (
+    !progressLoaded.value ||
+    !lessonId ||
+    savingCompletion.value
+  ) {
+    return
+  }
+  const completed = !completedLessons.value.includes(lessonId)
+  savingCompletion.value = true
+  try {
+    const progress = await $fetch(
+      `/api/user/learning-progress/${props.product._id}`,
+      {
+        method: 'PATCH',
+        body: {
+          lessonId,
+          completed
+        }
+      }
+    )
+    completedLessons.value = Array.isArray(progress.completedLessons)
+      ? progress.completedLessons
+      : []
+  } catch (err) {
+    console.error('Lesson completion error:', err)
+  } finally {
+    savingCompletion.value = false
+  }
 }
 
 </script>

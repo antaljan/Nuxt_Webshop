@@ -2,17 +2,22 @@
 import { useCookie, useRoute, navigateTo } from '#imports'
 import { useAuth } from '~/composables/useAuth'
 import { useCartDrawer } from '~/composables/useCartDrawer'
+interface CheckoutResponse {url: string}
+interface CartItem {
+  _id: string
+  title: string
+  price: number
+  cover?: string
+}
 
 export function useProducts() {
-
   // Global cart stored in cookie
-  const cart = useCookie('cart', {
+  const cart = useCookie<CartItem[]>('cart', {
   default: () => [],
   watch: true,
   sameSite: 'lax',
   maxAge: 60 * 60 * 24 * 7
 })
-
   const { isOpen } = useCartDrawer()
 
   // -----------------------------
@@ -86,26 +91,22 @@ async function deleteProduct(id: string) {
   // -----------------------------
   function addToCart(product: any) {
     // 1. Meglévő elemek másolása (hogy ne mutáció legyen)
-    const currentItems = cart.value ? [...cart.value] : []
-    
+    const currentItems: CartItem[] = cart.value
+      ? [...cart.value]
+      : []    
     // 2. Új objektum összeállítása
-    const minimalProduct = {
-      _id: product._id,
+    const minimalProduct: CartItem = {
+      _id: String(product._id),
       title: product.title,
       price: Number(product.price),
-      cover: product.cover // Ezt add hozzá, hogy a CartDrawer-ben látszódjon a kép!
+      cover: product.cover
     }
-    
     // 3. HOZZÁADÁS A LISTÁHOZ (ez hiányzott)
     currentItems.push(minimalProduct)
-    
     // 4. SÜTI FRISSÍTÉSE
     cart.value = currentItems
-    
     // 5. Opcionális: Kosár automatikus megnyitása
     isOpen.value = true
-    
-    //console.log('Süti frissítve, elemek száma:', cart.value.length)
   }
 
 
@@ -128,10 +129,8 @@ async function deleteProduct(id: string) {
   // -----------------------------
   // CART TOTAL
   // -----------------------------
-  function cartTotal() {
-    return (cart.value || []).reduce((sum: number, item: any) => {
-      return sum + Number(item.price)
-    }, 0)
+   function cartTotal(): number {
+    return (cart.value || []).reduce((sum, item) => sum + item.price,0)
   }
 
   // -----------------------------
@@ -144,28 +143,21 @@ async function deleteProduct(id: string) {
       const current = useRoute().fullPath
       return navigateTo(`/login?redirect=${encodeURIComponent(current)}`)
     }
-    
-
-    const { data, error } = await useFetch('/api/checkout', {
+    const { data, error } = await useFetch<CheckoutResponse>('/api/checkout',{
       method: 'POST',
       body: {
         items: cart.value,
         userId: user.value?._id
       }
     })
-    console.log("SSR forwarded userId:", data.value.forwardedUserId)
-
     if (error.value) {
       console.error('Checkout error:', error.value)
       return
     }
-
     if (data.value?.url) {
       window.location.href = data.value.url
     }
-  
-
-  }
+    }
 
   return {
     getProducts,

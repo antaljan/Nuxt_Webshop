@@ -81,6 +81,7 @@
           <th>{{ t('admin.products.listTitle') }}</th>
           <th>{{ t('admin.products.price') }}</th>
           <th>{{ t('admin.products.language') }}</th>
+          <th>Státusz</th>
           <th class="text-right">{{ t('admin.products.actions') }}</th>
         </tr>
       </thead>
@@ -90,7 +91,18 @@
           <td>{{ p.title }}</td>
           <td>€{{ p.price }}</td>
           <td>{{ p.language }}</td>
-
+          <td>
+            <v-chip
+              :color="p.salesStatus === 'inactive' ? 'error' : 'success'"
+              variant="tonal"
+              size="small"
+            >
+              {{ p.salesStatus === 'inactive'
+                ? 'Inaktív'
+                : 'Aktív'
+              }}
+            </v-chip>
+          </td>
           <td class="text-right space-x-4">
             <NuxtLink
               :to="`/admin/products/create?edit=${p._id}`"

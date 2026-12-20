@@ -31,7 +31,7 @@
             </v-btn>
 
             <v-btn
-              v-if="!isOwned(product._id)"
+              v-if="!isOwned(product._id) && product.salesStatus !== 'inactive'"
               color="success"
               variant="tonal"
               @click.stop="handleAddToCart(product)"
@@ -94,10 +94,17 @@ const { data: userPurchasedIds } = await useAsyncData('user-purchased-ids', asyn
   watch: [user]
 })
 
-// Szűrés nyelv szerint
+// Szűrés nyelv és aktiv státusz szerint
 const filteredProducts = computed(() => {
   if (!products.value) return []
-  return products.value.filter(p => p.language === locale.value)
+  return products.value.filter(p => {
+    const correctLanguage = p.language === locale.value
+    const available =
+      p.salesStatus !== 'inactive' ||
+      isOwned(p._id)
+
+    return correctLanguage && available
+  })
 })
 
 // Helper: Megvan-e már a termék?

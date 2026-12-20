@@ -88,6 +88,29 @@
         />
       </div>
 
+      <!-- SALES STATUS -->
+      <div class="mb-6">
+        <v-switch
+          v-model="product.salesStatus"
+          true-value="active"
+          false-value="inactive"
+          color="success"
+          hide-details
+          label="Termék értékesítése aktív"
+        />
+        <v-alert
+          v-if="product.salesStatus === 'inactive'"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mt-2"
+        >
+          A termék nem jelenik meg a publikus kínálatban,
+          és új vásárlás nem indítható.
+          A korábbi vásárlók továbbra is hozzáférnek.
+        </v-alert>
+      </div>
+
       <!-- FULL DESCRIPTION -->
       <label class="font-semibold block mb-2">
         {{ t('admin.products.fullDescription') }}
@@ -191,7 +214,8 @@ const product = reactive({
   price: '',
   lessons: [],
   type: 'digital',
-  language: 'hu'
+  language: 'hu',
+  salesStatus: 'active'
 })
 
 /* ---------------------------
@@ -202,9 +226,12 @@ if (isEdit.value) {
     `admin-edit-product-${productId.value}`,
     () => getProduct(productId.value)
   )
-
   if (data.value) {
     Object.assign(product, data.value)
+    product.salesStatus =
+      data.value.salesStatus === 'inactive'
+        ? 'inactive'
+        : 'active'
   }
 }
 

@@ -87,7 +87,7 @@
 
       <!-- Page views -->
       <v-col cols="12" sm="6" md="2">
-        <v-card border elevation="1" class="p-6 text-center rounded-xl cursor-pointer" to="/admin/cibersecu">
+        <v-card border elevation="1" class="p-6 text-center rounded-xl cursor-pointer">
           <v-card-text>
             <div class="d-flex justify-space-between align-center">
               <div>
@@ -299,12 +299,6 @@ const adminTools = [
     label: 'Képek kezelése',
     icon: 'mdi-image-multiple',
     color: 'teal'
-  },
-  {
-    to: '/admin/cibersecu',
-    label: 'Kiberbiztonság',
-    icon: 'mdi-shield-lock',
-    color: 'red'
   }
 ]
 

@@ -1,3 +1,4 @@
+
 <template>
   <v-container fluid class="pa-4 pa-md-6">
     <!-- NAVIGATION -->
@@ -37,8 +38,8 @@
             prepend-inner-icon="mdi-web"
             variant="outlined"
             density="comfortable"
-            :loading="pagesPending"
-            :disabled="pagesPending || !pageOptions.length"
+            :loading="pagesPending || preferencesLoading"
+            :disabled="!initialized || !pageOptions.length"
             hide-details
           />
         </v-col>
@@ -52,6 +53,7 @@
             label="Időbontás"
             variant="outlined"
             density="comfortable"
+            :disabled="!initialized"
             hide-details
           />
         </v-col>
@@ -65,6 +67,7 @@
             label="Vizsgált időszak"
             variant="outlined"
             density="comfortable"
+            :disabled="!initialized"
             hide-details
           />
         </v-col>
@@ -101,18 +104,37 @@
           />
         </v-col>
 
-        <v-col cols="12" class="d-flex justify-end">
+        <v-col
+          cols="12"
+          class="d-flex justify-end flex-wrap ga-3"
+        >
+          <v-btn
+            color="secondary"
+            variant="tonal"
+            prepend-icon="mdi-content-save-outline"
+            :loading="preferencesSaving"
+            :disabled="!initialized || !canLoad"
+            @click="savePreferences"
+          >
+            Nézet mentése
+          </v-btn>
+
           <v-btn
             color="primary"
             prepend-icon="mdi-refresh"
             :loading="loading"
-            :disabled="!canLoad"
+            :disabled="!initialized || !canLoad"
             @click="loadDashboard"
           >
             Frissítés
           </v-btn>
         </v-col>
       </v-row>
+
+      <div class="text-caption text-medium-emphasis mt-2">
+        A nézet mentése megőrzi az oldal, az időbontás
+        és a vizsgált időszak beállításait.
+      </div>
     </v-card>
 
     <!-- ERROR -->
@@ -175,7 +197,7 @@
 
       <v-card-text class="pa-4">
         <v-progress-linear
-          v-if="loading"
+          v-if="loading || preferencesLoading"
           indeterminate
           color="primary"
           class="mb-4"
@@ -221,7 +243,7 @@
         <v-btn
           color="secondary"
           prepend-icon="mdi-plus"
-          :disabled="!selectedPageId"
+          :disabled="!initialized || !selectedPageId"
           @click="openCreateEvent"
         >
           Új esemény
@@ -239,7 +261,11 @@
           no-data-text="Nincs marketingesemény a kiválasztott időszakban."
         >
           <template #item.type="{ item }">
-            <v-chip size="small" color="secondary" variant="tonal">
+            <v-chip
+              size="small"
+              color="secondary"
+              variant="tonal"
+            >
               {{ getEventTypeLabel(item.type) }}
             </v-chip>
           </template>
@@ -272,7 +298,9 @@
     >
       <v-card>
         <v-card-title class="pa-4">
-          {{ editingEventId ? 'Esemény szerkesztése' : 'Új marketingesemény' }}
+          {{ editingEventId
+            ? 'Esemény szerkesztése'
+            : 'Új marketingesemény' }}
         </v-card-title>
 
         <v-card-text>
@@ -347,7 +375,11 @@
     </v-snackbar>
 
     <!-- INFO -->
-    <v-alert type="info" variant="tonal" density="comfortable">
+    <v-alert
+      type="info"
+      variant="tonal"
+      density="comfortable"
+    >
       A statisztika jelenleg a dinamikus oldalakat követi.
       Az admin megtekintéseket nem számolja.
       A marketingesemények a kiválasztott oldalhoz kapcsolódnak.
@@ -356,7 +388,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 
 // PAGE OPTIONS
 const { data: pagesData, pending: pagesPending } =
@@ -402,16 +434,127 @@ const customTo = ref(formatDate(new Date()))
 
 const selectedRange = computed(() => {
   if (rangePreset.value === 'custom') {
-    return { from: customFrom.value, to: customTo.value }
+    return {
+      from: customFrom.value,
+      to: customTo.value
+    }
   }
 
   const days = Number.parseInt(rangePreset.value, 10)
   const now = new Date()
   const start = new Date(now)
+
   start.setUTCDate(start.getUTCDate() - days + 1)
 
-  return { from: formatDate(start), to: formatDate(now) }
+  return {
+    from: formatDate(start),
+    to: formatDate(now)
+  }
 })
+
+// PREFERENCES
+const initialized = ref(false)
+const preferencesLoading = ref(true)
+const preferencesSaving = ref(false)
+
+async function loadPreferences() {
+  preferencesLoading.value = true
+
+  try {
+    const result = await $fetch('/api/dashboard-preferences')
+    const settings = result?.settings
+
+    if (settings) {
+      if (
+        pageOptions.value.some(
+          item => item.value === settings.pageId
+        )
+      ) {
+        selectedPageId.value = settings.pageId
+      }
+
+      if (
+        granularityOptions.some(
+          item => item.value === settings.granularity
+        )
+      ) {
+        granularity.value = settings.granularity
+      }
+
+      if (
+        rangeOptions.some(
+          item => item.value === settings.rangePreset
+        )
+      ) {
+        rangePreset.value = settings.rangePreset
+      }
+
+      if (
+        settings.rangePreset === 'custom' &&
+        settings.customFrom &&
+        settings.customTo
+      ) {
+        customFrom.value = settings.customFrom
+        customTo.value = settings.customTo
+      }
+    }
+  } catch (err) {
+    console.error('[PREFERENCES LOAD]', err)
+    showMessage(
+      'A mentett nézet nem tölthető be. Alapbeállításokat használunk.',
+      'warning'
+    )
+  } finally {
+    if (
+      !pageOptions.value.some(
+        item => item.value === selectedPageId.value
+      )
+    ) {
+      selectedPageId.value = pageOptions.value[0]?.value || null
+    }
+
+    initialized.value = true
+    preferencesLoading.value = false
+  }
+}
+
+async function savePreferences() {
+  if (!initialized.value || !canLoad.value) return
+
+  preferencesSaving.value = true
+
+  try {
+    const result = await $fetch('/api/dashboard-preferences', {
+      method: 'PUT',
+      body: {
+        settings: {
+          pageId: selectedPageId.value,
+          granularity: granularity.value,
+          rangePreset: rangePreset.value,
+          customFrom:
+            rangePreset.value === 'custom'
+              ? customFrom.value
+              : null,
+          customTo:
+            rangePreset.value === 'custom'
+              ? customTo.value
+              : null
+        }
+      }
+    })
+
+    if (!result?.ok) {
+      throw new Error('Preferences save failed')
+    }
+
+    showMessage('Dashboardnézet sikeresen mentve.', 'success')
+  } catch (err) {
+    console.error('[PREFERENCES SAVE]', err)
+    showMessage('Nem sikerült menteni a dashboardnézetet.', 'error')
+  } finally {
+    preferencesSaving.value = false
+  }
+}
 
 // TREND
 const trend = ref(null)
@@ -420,33 +563,42 @@ const errorMessage = ref('')
 
 const canLoad = computed(() => {
   const { from, to } = selectedRange.value
-  return !!selectedPageId.value && !!from && !!to && from <= to
+
+  return !!selectedPageId.value &&
+    !!from &&
+    !!to &&
+    from <= to
 })
 
-async function loadTrend() {
-  if (!canLoad.value) return
+let requestVersion = 0
 
+async function loadTrend(version, query) {
   loading.value = true
   errorMessage.value = ''
-  trend.value = null
 
   try {
     const result = await $fetch('/api/page-stats/trend', {
-      query: {
-        pageId: selectedPageId.value,
-        from: selectedRange.value.from,
-        to: selectedRange.value.to,
-        granularity: granularity.value
-      }
+      query
     })
 
-    if (!result?.ok) throw new Error('Trend load failed')
-    trend.value = result
+    if (!result?.ok) {
+      throw new Error('Trend load failed')
+    }
+
+    if (version === requestVersion) {
+      trend.value = result
+    }
   } catch (err) {
-    console.error('[PAGE STATS]', err)
-    errorMessage.value = 'Nem sikerült betölteni az oldalstatisztikát.'
+    if (version === requestVersion) {
+      console.error('[PAGE STATS]', err)
+      trend.value = null
+      errorMessage.value =
+        'Nem sikerült betölteni az oldalstatisztikát.'
+    }
   } finally {
-    loading.value = false
+    if (version === requestVersion) {
+      loading.value = false
+    }
   }
 }
 
@@ -454,9 +606,14 @@ const totalViews = computed(() => trend.value?.total ?? 0)
 
 const daysInRange = computed(() => {
   if (!trend.value?.range) return 0
+
   const from = new Date(trend.value.range.from + 'T00:00:00Z')
   const to = new Date(trend.value.range.to + 'T00:00:00Z')
-  return Math.max(1, Math.round((to - from) / 86400000) + 1)
+
+  return Math.max(
+    1,
+    Math.round((to - from) / 86400000) + 1
+  )
 })
 
 const dailyAverage = computed(() =>
@@ -514,55 +671,96 @@ const eventHeaders = [
 ]
 
 function getEventTypeLabel(type) {
-  return eventTypeOptions.find(item => item.value === type)?.title || type
+  return eventTypeOptions.find(
+    item => item.value === type
+  )?.title || type
 }
 
-async function loadEvents() {
-  if (!canLoad.value) return
+let eventsRequestVersion = 0
 
+async function loadEvents(version, query) {
   eventsLoading.value = true
 
   try {
     const result = await $fetch('/api/page-events', {
       query: {
-        pageId: selectedPageId.value,
-        from: selectedRange.value.from,
-        to: selectedRange.value.to
+        pageId: query.pageId,
+        from: query.from,
+        to: query.to
       }
     })
 
-    events.value = result?.items || []
+    if (version === eventsRequestVersion) {
+      events.value = result?.items || []
+    }
   } catch (err) {
-    console.error('[PAGE EVENTS]', err)
-    events.value = []
+    if (version === eventsRequestVersion) {
+      console.error('[PAGE EVENTS]', err)
+      events.value = []
+      showMessage('Nem sikerült betölteni az eseményeket.', 'error')
+    }
   } finally {
-    eventsLoading.value = false
+    if (version === eventsRequestVersion) {
+      eventsLoading.value = false
+    }
   }
 }
 
+async function refreshEvents() {
+  if (!canLoad.value) return
+
+  const version = ++eventsRequestVersion
+  const query = {
+    pageId: selectedPageId.value,
+    from: selectedRange.value.from,
+    to: selectedRange.value.to
+  }
+
+  await loadEvents(version, query)
+}
+
 async function loadDashboard() {
-  await Promise.all([loadTrend(), loadEvents()])
+  if (!initialized.value || !canLoad.value) return
+
+  const trendVersion = ++requestVersion
+  const eventVersion = ++eventsRequestVersion
+
+  const query = {
+    pageId: selectedPageId.value,
+    from: selectedRange.value.from,
+    to: selectedRange.value.to,
+    granularity: granularity.value
+  }
+
+  await Promise.all([
+    loadTrend(trendVersion, query),
+    loadEvents(eventVersion, query)
+  ])
 }
 
 function openCreateEvent() {
   editingEventId.value = null
+
   eventForm.value = {
     date: formatDate(new Date()),
     type: 'social_post',
     title: '',
     note: ''
   }
+
   eventDialog.value = true
 }
 
 function openEditEvent(item) {
   editingEventId.value = item._id
+
   eventForm.value = {
     date: item.date,
     type: item.type,
     title: item.title,
     note: item.note || ''
   }
+
   eventDialog.value = true
 }
 
@@ -589,66 +787,70 @@ async function saveEvent() {
     }
 
     eventDialog.value = false
-    await loadEvents()
+    await refreshEvents()
 
-    snackbarColor.value = 'success'
-    snackbarText.value = 'Marketingesemény mentve.'
-    snackbar.value = true
+    showMessage('Marketingesemény mentve.', 'success')
   } catch (err) {
     console.error('[EVENT SAVE]', err)
-    snackbarColor.value = 'error'
-    snackbarText.value = 'Az esemény mentése sikertelen.'
-    snackbar.value = true
+    showMessage('Az esemény mentése sikertelen.', 'error')
   } finally {
     eventSaving.value = false
   }
 }
 
 async function removeEvent(item) {
-  if (!confirm(`Biztosan törlöd ezt az eseményt?\n\n${item.title}`)) return
+  if (!confirm(
+    `Biztosan törlöd ezt az eseményt?\n\n${item.title}`
+  )) return
 
   try {
     await $fetch(`/api/page-events/${item._id}`, {
       method: 'DELETE'
     })
-    await loadEvents()
-    snackbarColor.value = 'success'
-    snackbarText.value = 'Esemény törölve.'
+
+    await refreshEvents()
+    showMessage('Esemény törölve.', 'success')
   } catch (err) {
     console.error('[EVENT DELETE]', err)
-    snackbarColor.value = 'error'
-    snackbarText.value = 'Az esemény törlése sikertelen.'
+    showMessage('Az esemény törlése sikertelen.', 'error')
   }
-
-  snackbar.value = true
 }
-
-// WATCHERS
-watch(
-  pageOptions,
-  options => {
-    if (
-      options.length &&
-      !options.some(item => item.value === selectedPageId.value)
-    ) {
-      selectedPageId.value = options[0].value
-    }
-  },
-  { immediate: true }
-)
-
-watch(
-  [selectedPageId, granularity, rangePreset, customFrom, customTo],
-  () => {
-    if (canLoad.value) loadDashboard()
-  },
-  { immediate: true }
-)
 
 // FEEDBACK
 const snackbar = ref(false)
 const snackbarText = ref('')
 const snackbarColor = ref('success')
+
+function showMessage(message, color = 'success') {
+  snackbarText.value = message
+  snackbarColor.value = color
+  snackbar.value = true
+}
+
+// INITIALIZATION
+onMounted(async () => {
+  await loadPreferences()
+
+  if (canLoad.value) {
+    await loadDashboard()
+  }
+})
+
+// AUTO REFRESH AFTER FILTER CHANGES
+watch(
+  [
+    selectedPageId,
+    granularity,
+    rangePreset,
+    customFrom,
+    customTo
+  ],
+  () => {
+    if (initialized.value && canLoad.value) {
+      loadDashboard()
+    }
+  }
+)
 </script>
 
 <style scoped>

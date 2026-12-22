@@ -200,6 +200,8 @@
             <ChartsLineChart
               v-if="chartData"
               :chart-data="chartData"
+              :events="events"
+              :granularity="granularity"
             />
           </div>
         </ClientOnly>

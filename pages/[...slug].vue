@@ -175,4 +175,49 @@ useSeoMeta({
 
 })
 
+//
+// PAGE VIEW TRACKING
+//
+
+const lastTrackedPath = ref(null)
+
+watch(
+  [
+    () => route.fullPath,
+    page,
+    pending,
+    isAdmin
+  ],
+  async () => {
+    if (!import.meta.client) return
+    if (pending.value) return
+    if (isAdmin.value) return
+    if (error.value || !page.value?._id) return
+
+    // Maintenance mode: ne számoljuk
+    if (brand.value?.maintenanceMode) return
+
+    const currentPath = route.path
+
+    // Prevent duplicate tracking
+    if (lastTrackedPath.value === currentPath) return
+
+    lastTrackedPath.value = currentPath
+
+    try {
+      await $fetch('/api/page-stats/view', {
+        method: 'POST',
+        body: {
+          pageId: page.value._id
+        }
+      })
+    } catch (err) {
+      console.warn('[PAGE VIEW TRACKING]', err)
+    }
+  },
+  {
+    immediate: true
+  }
+)
+
 </script>

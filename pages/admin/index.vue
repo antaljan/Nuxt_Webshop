@@ -10,7 +10,7 @@
     <v-row class="mb-8">
 
       <!-- Revenue -->
-      <v-col cols="12" sm="6" md="2">
+      <v-col cols="12" sm="6" md="3">
         <v-card border elevation="1" class="p-6 text-center rounded-xl cursor-pointer" to="/admin/purchases">
           <v-card-text>
             <div class="d-flex justify-space-between align-center">
@@ -29,7 +29,7 @@
       </v-col>
 
       <!-- Bookings -->
-      <v-col cols="12" sm="6" md="2">
+      <v-col cols="12" sm="6" md="3">
         <v-card border elevation="1" class="p-6 text-center rounded-xl cursor-pointer" to="/admin/coaching">
           <v-card-text>
             <div class="d-flex justify-space-between align-center">
@@ -48,7 +48,7 @@
       </v-col>
 
       <!-- Subscribers -->
-      <v-col cols="12" sm="6" md="2">
+      <v-col cols="12" sm="6" md="3">
         <v-card border elevation="1" class="p-6 text-center rounded-xl cursor-pointer" to="/admin/newsletter/subscribers">
           <v-card-text>
             <div class="d-flex justify-space-between align-center">
@@ -67,7 +67,7 @@
       </v-col>
 
       <!-- Users -->
-      <v-col cols="12" sm="6" md="2">
+      <v-col cols="12" sm="6" md="3">
         <v-card border elevation="1" class="p-6 text-center rounded-xl cursor-pointer" to="/admin/users">
           <v-card-text>
             <div class="d-flex justify-space-between align-center">
@@ -79,25 +79,6 @@
               </div>
               <v-avatar color="purple-lighten-4" size="large">
                 <v-icon color="purple-darken-2">mdi-account-multiple</v-icon>
-              </v-avatar>
-            </div>
-          </v-card-text>
-        </v-card>
-      </v-col>
-
-      <!-- Page views -->
-      <v-col cols="12" sm="6" md="2">
-        <v-card border elevation="1" class="p-6 text-center rounded-xl cursor-pointer">
-          <v-card-text>
-            <div class="d-flex justify-space-between align-center">
-              <div>
-                <div class="text-overline mb-1">Oldalmegtekintés</div>
-                <div class="text-h5 font-weight-black text-orange-darken-2">
-                  {{ summary?.pageViews || 0 }}
-                </div>
-              </div>
-              <v-avatar color="orange-lighten-4" size="large">
-                <v-icon color="orange-darken-2">mdi-eye-outline</v-icon>
               </v-avatar>
             </div>
           </v-card-text>
@@ -299,6 +280,12 @@ const adminTools = [
     label: 'Képek kezelése',
     icon: 'mdi-image-multiple',
     color: 'teal'
+  },
+  {
+    to: '/admin/page-stats',
+    label: 'Oldalstatisztika',
+    icon: 'mdi-chart-line',
+    color: 'orange'
   }
 ]
 

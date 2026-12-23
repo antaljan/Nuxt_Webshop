@@ -13,6 +13,81 @@
       </v-col>
     </v-row>
 
+    <v-card class="mb-6 pa-4" variant="outlined">
+  <v-card-title>
+    Instagram kapcsolat
+  </v-card-title>
+
+  <v-card-text>
+    <div v-if="metaConnectionPending">
+      Kapcsolat ellenőrzése...
+    </div>
+
+    <v-alert
+      v-else-if="metaConnectionError"
+      type="error"
+      variant="tonal"
+    >
+      Nem sikerült lekérni a Meta kapcsolat állapotát.
+    </v-alert>
+
+    <div v-else>
+<v-chip
+  :color="
+    metaConnection?.status === 'active'
+      ? 'success'
+      : metaConnection?.status === 'pending_validation'
+        ? 'info'
+        : 'warning'
+  "
+  variant="tonal"
+>
+  {{
+    metaConnection?.status === 'active'
+      ? 'Aktív kapcsolat'
+      : metaConnection?.status === 'pending_validation'
+        ? 'Ellenőrzésre vár'
+        : 'Nincs összekapcsolva'
+  }}
+</v-chip>
+
+      <p
+        v-if="metaConnection?.instagramUsername"
+        class="mt-3"
+      >
+        Instagram:
+        {{ metaConnection.instagramUsername }}
+      </p>
+    </div>
+  </v-card-text>
+
+  <v-card-actions>
+    <v-btn
+      variant="outlined"
+      :loading="metaConnectionPending"
+      @click="refreshMetaConnection()"
+    >
+      Állapot frissítése
+    </v-btn>
+    <v-btn
+  color="primary"
+  prepend-icon="mdi-instagram"
+  :loading="oauthStarting"
+  @click="startInstagramOAuth"
+>
+  Instagram összekapcsolása
+</v-btn>
+  </v-card-actions>
+  <v-alert
+  v-if="oauthError"
+  type="error"
+  variant="tonal"
+  class="mt-3"
+>
+  {{ oauthError }}
+</v-alert>
+</v-card>
+
     <!-- Aktív kampányok kártyái -->
     <v-row v-if="rules && rules.length">
       <v-col v-for="rule in rules" :key="rule._id" cols="12" md="4">
@@ -135,4 +210,43 @@ const deleteRule = async (id) => {
     await refresh()
   }
 }
+
+// new Oauth
+const {
+  data: metaConnection,
+  pending: metaConnectionPending,
+  refresh: refreshMetaConnection,
+  error: metaConnectionError
+} = await useFetch('/api/admin/meta/oauth/status')
+
+const oauthStarting = ref(false)
+const oauthError = ref('')
+
+const startInstagramOAuth = async () => {
+  if (oauthStarting.value) return
+
+  oauthStarting.value = true
+  oauthError.value = ''
+
+  try {
+    const result = await $fetch(
+      '/api/admin/meta/oauth/start'
+    )
+
+    if (!result?.authorizationUrl) {
+      throw new Error('Hiányzó Meta Login URL')
+    }
+
+    // A Meta bejelentkezési oldalára navigálunk.
+    window.location.href = result.authorizationUrl
+
+  } catch (err) {
+    console.error('[META OAUTH START]', err)
+    oauthError.value =
+      'Nem sikerült elindítani az Instagram összekapcsolását.'
+  } finally {
+    oauthStarting.value = false
+  }
+}
+
 </script>

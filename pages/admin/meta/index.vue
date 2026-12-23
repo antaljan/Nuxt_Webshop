@@ -36,18 +36,22 @@
   :color="
     metaConnection?.status === 'active'
       ? 'success'
-      : metaConnection?.status === 'pending_validation'
-        ? 'info'
-        : 'warning'
+      : metaConnection?.status === 'validated'
+        ? 'success'
+        : metaConnection?.status === 'pending_validation'
+          ? 'info'
+          : 'warning'
   "
   variant="tonal"
 >
   {{
     metaConnection?.status === 'active'
       ? 'Aktív kapcsolat'
-      : metaConnection?.status === 'pending_validation'
-        ? 'Ellenőrzésre vár'
-        : 'Nincs összekapcsolva'
+      : metaConnection?.status === 'validated'
+        ? 'API-kapcsolat ellenőrizve'
+        : metaConnection?.status === 'pending_validation'
+          ? 'Ellenőrzésre vár'
+          : 'Nincs összekapcsolva'
   }}
 </v-chip>
 
@@ -77,6 +81,16 @@
 >
   Instagram összekapcsolása
 </v-btn>
+<v-btn
+  color="info"
+  variant="tonal"
+  prepend-icon="mdi-shield-check"
+  :loading="validatingConnection"
+  :disabled="!metaConnection?.connected"
+  @click="validateInstagramConnection"
+>
+  Kapcsolat ellenőrzése
+</v-btn>
   </v-card-actions>
   <v-alert
   v-if="oauthError"
@@ -85,6 +99,29 @@
   class="mt-3"
 >
   {{ oauthError }}
+</v-alert>
+<v-alert
+  v-if="validationResult"
+  :type="validationResult.valid ? 'success' : 'error'"
+  variant="tonal"
+  class="mt-3"
+>
+  {{
+    validationResult.valid
+      ? 'A Meta Instagram API-kapcsolat sikeresen ellenőrizve.'
+      : `Az ellenőrzés sikertelen. Állapot: ${validationResult.status}`
+  }}
+
+  <div
+    v-if="!validationResult.valid && validationResult.metaErrorCode"
+    class="mt-2"
+  >
+    Meta hibakód:
+    {{ validationResult.metaErrorCode }}
+    <span v-if="validationResult.metaErrorSubcode">
+      / {{ validationResult.metaErrorSubcode }}
+    </span>
+  </div>
 </v-alert>
 </v-card>
 
@@ -246,6 +283,38 @@ const startInstagramOAuth = async () => {
       'Nem sikerült elindítani az Instagram összekapcsolását.'
   } finally {
     oauthStarting.value = false
+  }
+}
+
+const validatingConnection = ref(false)
+const validationResult = ref(null)
+
+const validateInstagramConnection = async () => {
+  if (validatingConnection.value) return
+
+  validatingConnection.value = true
+  validationResult.value = null
+
+  try {
+    const result = await $fetch(
+      '/api/admin/meta/oauth/validate'
+    )
+
+    validationResult.value = result
+
+    // Frissítjük a kapcsolat állapotát is
+    await refreshMetaConnection()
+
+  } catch (err) {
+    console.error('[META VALIDATION]', err)
+
+    validationResult.value = {
+      ok: false,
+      valid: false,
+      status: 'request_failed'
+    }
+  } finally {
+    validatingConnection.value = false
   }
 }
 

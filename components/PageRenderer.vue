@@ -275,6 +275,7 @@ import SectionSeparator from '~/components/sectionSeparator.vue'
 import GenericLeadMagnetSubscribe from '~/components/GenericLeadMagnetSubscribe.vue'
 import GenericNavigationLink from '~/components/GenericNavigationLink.vue'
 import GenericCardsSection from '~/components/GenericCardsSection.vue'
+import GenericProductCTA from '~/components/GenericProductCTA.vue'
 
 import {
   useContentInitializer
@@ -356,7 +357,8 @@ const availableSections = [
   'Separator',
   'Subscribe',
   'NavigationLink',
-  'Cards'
+  'Cards',
+  'ProductCTA'
 ]
 
 const componentMap = {
@@ -369,7 +371,8 @@ const componentMap = {
   Separator: SectionSeparator,
   Subscribe: GenericLeadMagnetSubscribe,
   NavigationLink: GenericNavigationLink,
-  Cards: GenericCardsSection
+  Cards: GenericCardsSection,
+  ProductCTA: GenericProductCTA
 }
 
 //

@@ -331,6 +331,37 @@ function createDummyContent(
 
         }
 
+            case 'ProductCTA':
+      return {
+        title:
+          lang === 'hu'
+            ? 'Készen állsz a következő lépésre?'
+            : lang === 'de'
+              ? 'Bereit für den nächsten Schritt?'
+              : 'Ready for the next step?',
+
+        description: '',
+
+        text:
+          lang === 'hu'
+            ? 'Megvásárolom'
+            : lang === 'de'
+              ? 'Jetzt kaufen'
+              : 'Buy now',
+
+        icon: 'mdi-cart-plus',
+
+        alignment: 'center',
+
+        color: '#b77d91',
+
+        backgroundColor: '',
+
+        titleColor: '#222222',
+
+        descriptionColor: '#555555'
+      }
+
     default:
 
       return {}

@@ -3,6 +3,7 @@ import allGet from "./server/api/booking/all.get"
 export default defineNuxtConfig({
   ssr: true,
   devtools: { enabled: true },
+  site: { url: 'https://antaligyongyi.hu' },
 
   modules: [
     'vuetify-nuxt-module',

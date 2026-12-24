@@ -95,6 +95,12 @@ const page = computed(
 
 const { locale } = useI18n()
 
+if (import.meta.server) {
+  if (error.value?.statusCode === 404 || (!error.value && !page.value)) {
+    setResponseStatus(404)
+  }
+}
+
 //
 // SEO
 //

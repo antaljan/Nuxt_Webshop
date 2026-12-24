@@ -108,6 +108,11 @@ watch(locale, () => {
    POST
 --------------------------- */
 const post = computed(() => data.value || {})
+if (import.meta.server) {
+  if (error.value?.statusCode === 404) {
+    setResponseStatus(404)
+  }
+}
 
 /* ---------------------------
    likes
@@ -134,20 +139,25 @@ function formatDate(dateStr) {
    SEO META
 --------------------------- */
 useHead(() => {
-  const p = post.value || {}
-  const url = `https://antaligyongyi.hu/blog/${slug}`
+  if (error.value || !data.value?._id) {
+    return {}
+  }
+
+  const p = post.value
+  const url = `https://antaligyongyi.hu${route.path}`
 
   return {
     title: p.title,
+    link: [{
+      rel: 'canonical',
+      href: url
+    }],
     meta: [
-      // Alap description (ha nincs subtitle, használjuk a tartalom 160 karakterét)
+     // Alap description (ha nincs subtitle, használjuk a tartalom 160 karakterét)
       {
         name: 'description',
         content: p.subtitle || (p.content ? p.content.replace(/<[^>]+>/g, '').slice(0, 160) : '')
       },
-
-      // Canonical (nagyon fontos duplikált tartalom miatt)
-      { rel: 'canonical', href: url },
 
       // Open Graph
       { property: 'og:title', content: p.title },
@@ -155,7 +165,13 @@ useHead(() => {
       { property: 'og:type', content: 'article' },
       { property: 'og:image', content: p.image },
       { property: 'og:url', content: url },
-      { property: 'og:locale', content: locale.value },
+      {
+       property: 'og:locale',
+        content:
+          locale.value === 'hu' ? 'hu_HU' :
+          locale.value === 'en' ? 'en_US' :
+          'de_DE'
+      },
 
       // Twitter Card
       { name: 'twitter:card', content: 'summary_large_image' },

@@ -101,6 +101,25 @@ if (import.meta.server) {
   }
 }
 
+const canonicalUrl = computed(() => {
+  const path = route.path === '/'
+    ? '/'
+    : route.path.replace(/\/+$/, '')
+
+  return `https://antaligyongyi.hu${path}`
+})
+
+useHead(() => ({
+  link: page.value
+    ? [
+        {
+          rel: 'canonical',
+          href: canonicalUrl.value
+        }
+      ]
+    : []
+}))
+
 //
 // SEO
 //

@@ -139,11 +139,6 @@ fonts: {
       '/forgot-password',
       '/subscribe',
     ],
-    urls: [
-      '/',
-      '/about',
-      '/kapcsolat'
-    ],
     sources: [
       '/api/sitemap-pages',
       '/api/sitemap-blog'

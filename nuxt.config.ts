@@ -138,40 +138,11 @@ fonts: {
       '/forgot-password',
       '/subscribe',
     ],
-    routes: async () => {
-      const routes = []
-      // Statikus oldalak
-      routes.push('/')
-      routes.push('/hu')
-      routes.push('/en')
-      routes.push('/de')
-      routes.push('/kapcsolat')
-      // BLOG BEJEGYZÉSEK – HELYES API HÍVÁS
-      const config = useRuntimeConfig()
-      const backendBase = config.public.backendBase
-      // magyar
-      const postsHu = await $fetch(`${backendBase}/posts`, {
-        params: { language: 'hu' }
-      })
-      postsHu.forEach(post => {
-        routes.push(`/blog/${post.slug}`)
-      })
-      // angol
-      const postsEn = await $fetch(`${backendBase}/posts`, {
-        params: { language: 'en' }
-      })
-      postsEn.forEach(post => {
-        routes.push(`/en/blog/${post.slug}`)
-      })
-      // német
-      const postsDe = await $fetch(`${backendBase}/posts`, {
-        params: { language: 'de' }
-      })
-      postsDe.forEach(post => {
-        routes.push(`/de/blog/${post.slug}`)
-      })
-      return routes
-    }
+    urls: [
+      '/',
+      '/about',
+      '/kapcsolat'
+    ]
   },
 
   app: {

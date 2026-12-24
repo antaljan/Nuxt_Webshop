@@ -101,24 +101,61 @@ if (import.meta.server) {
   }
 }
 
+const baseUrl = 'https://antaligyongyi.hu'
+
 const canonicalUrl = computed(() => {
   const path = route.path === '/'
     ? '/'
     : route.path.replace(/\/+$/, '')
 
-  return `https://antaligyongyi.hu${path}`
+  return `${baseUrl}${path}`
 })
 
-useHead(() => ({
-  link: page.value
-    ? [
-        {
-          rel: 'canonical',
-          href: canonicalUrl.value
-        }
-      ]
-    : []
-}))
+const hreflangPath = computed(() => {
+  const path = route.path
+    .replace(/^\/(en|de|hu)(?=\/|$)/, '')
+    .replace(/\/+$/, '')
+
+  return path || '/'
+})
+
+useHead(() => {
+  if (!page.value || brand.value?.maintenanceMode) {
+    return { link: [] }
+  }
+
+  const path = hreflangPath.value
+  const suffix = path === '/' ? '' : path
+
+  return {
+    link: [
+      {
+        rel: 'canonical',
+        href: canonicalUrl.value
+      },
+      {
+        rel: 'alternate',
+        hreflang: 'hu-HU',
+        href: `${baseUrl}${path}`
+      },
+      {
+        rel: 'alternate',
+        hreflang: 'en-US',
+        href: `${baseUrl}/en${suffix}`
+      },
+      {
+        rel: 'alternate',
+        hreflang: 'de-DE',
+        href: `${baseUrl}/de${suffix}`
+      },
+      {
+        rel: 'alternate',
+        hreflang: 'x-default',
+        href: `${baseUrl}${path}`
+      }
+    ]
+  }
+})
 
 //
 // SEO

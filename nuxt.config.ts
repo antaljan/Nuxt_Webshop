@@ -144,7 +144,8 @@ fonts: {
       '/kapcsolat'
     ],
     sources: [
-      '/api/sitemap-pages'
+      '/api/sitemap-pages',
+      '/api/sitemap-blog'
     ]
   },
 

@@ -142,6 +142,9 @@ fonts: {
       '/',
       '/about',
       '/kapcsolat'
+    ],
+    sources: [
+      '/api/page/sitemap'
     ]
   },
 

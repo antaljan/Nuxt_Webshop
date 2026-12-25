@@ -8,58 +8,50 @@
         <span class="inline-block animate-pulse text-red-500 text-3xl ml-2">❤️</span>
       </h2>
 
-      <!-- CAROUSEL -->
-      <ClientOnly>
-      <v-carousel
-        height="360"
-        hide-delimiters
-        show-arrows="hover"
-        cycle
-      >
-        <v-carousel-item
-          v-for="(group, index) in grouped"
-          :key="index"
-        >
-          <!-- MOBILE: 1 card -->
-          <div v-if="isMobile" class="px-4">
-            <v-card class="w-full" outlined>
-              <v-card-title class="font-bold">
-                {{ group[0].name }}
-              </v-card-title>
-              <v-card-text class="scrollable-text">
-                <div v-html="group[0].content"></div>
-              </v-card-text>
-            </v-card>
-          </div>
+<!-- FEEDBACK CAROUSEL -->
+<div
+  v-if="feedbacks?.length"
+  class="relative"
+>
+  <button
+    type="button"
+    class="feedback-arrow left-0"
+    :aria-label="t('$vuetify.carousel.prev')"
+    @click="scrollFeedback(-1)"
+  >
+    <span aria-hidden="true">‹</span>
+  </button>
 
-          <!-- DESKTOP: multiple cards -->
-          <v-row v-else justify="center" align="stretch" dense>
-            <v-col
-              v-for="(item, i) in group"
-              :key="i"
-              cols="12"
-              sm="6"
-              md="4"
-              lg="3"
-            >
-              <v-card class="h-full flex flex-col" outlined>
-                <v-card-title class="font-bold">
-                  {{ item.name }}
-                </v-card-title>
-                <v-card-text class="scrollable-text">
-                  <div v-html="item.content"></div>
-                </v-card-text>
-              </v-card>
-            </v-col>
-          </v-row>
-        </v-carousel-item>
-      </v-carousel>
-      <template #fallback>
-        <div class="h-[360px] w-full bg-background animate-pulse flex items-center justify-center text-text">
-          Loading content...
-        </div>
-      </template>
-      </ClientOnly>
+  <div
+    ref="feedbackCarousel"
+    class="feedback-carousel"
+    tabindex="0"
+    :aria-label="t('feedback.title')"
+  >
+    <article
+      v-for="item in feedbacks"
+      :key="item._id"
+      class="feedback-card"
+    >
+      <h3 class="font-bold text-lg mb-3">
+        {{ item.name }}
+      </h3>
+
+      <div class="scrollable-text">
+        <div v-html="item.content"></div>
+      </div>
+    </article>
+  </div>
+
+  <button
+    type="button"
+    class="feedback-arrow right-0"
+    :aria-label="t('$vuetify.carousel.next')"
+    @click="scrollFeedback(1)"
+  >
+    <span aria-hidden="true">›</span>
+  </button>
+</div>
       
       <!-- ADMIN BUTTON -->
       <div v-if="isAdmin" class="text-center mt-8">
@@ -230,33 +222,25 @@ watch(locale, () => {
 })
 
 /* ---------------------------
-   RESPONSIVE LOGIC
+   CSS CAROUSEL NAVIGATION
 --------------------------- */
-const isMobile = computed(() => {
-  if (process.server) return false
-  return window.innerWidth < 600
-})
+const feedbackCarousel = ref(null)
 
-const itemsPerSlide = computed(() => {
-  if (isMobile.value) return 1
-  if (process.client && window.innerWidth < 960) return 2
-  if (process.client && window.innerWidth < 1280) return 3
-  return 4
-})
+function scrollFeedback(direction) {
+  const element = feedbackCarousel.value
+  if (!element) return
 
-/* ---------------------------
-   GROUPING
---------------------------- */
-const grouped = computed(() => {
-  const list = feedbacks.value || []
-  const groups = []
-  const per = itemsPerSlide.value
+  const card = element.querySelector('.feedback-card')
+  if (!card) return
 
-  for (let i = 0; i < list.length; i += per) {
-    groups.push(list.slice(i, i + per))
-  }
-  return groups
-})
+  const gap = parseFloat(getComputedStyle(element).columnGap) || 0
+  const distance = card.getBoundingClientRect().width + gap
+
+  element.scrollBy({
+    left: direction * distance,
+    behavior: 'smooth'
+  })
+}
 
 /* ---------------------------
    SUBMIT FEEDBACK
@@ -287,15 +271,81 @@ const submitFeedback = async () => {
     loading.value = false
   }
 }
-
-
 </script>
 
-
 <style scoped>
+.feedback-carousel {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding: 12px 4px 20px;
+}
+
+.feedback-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.feedback-card {
+  flex: 0 0 calc((100% - 48px) / 4);
+  min-width: 0;
+  height: 320px;
+  padding: 16px;
+  border-radius: 12px;
+  background: white;
+  color: #2d3142;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  scroll-snap-align: start;
+  overflow: hidden;
+}
+
 .scrollable-text {
   max-height: 260px;
   overflow-y: auto;
   padding-right: 8px;
+}
+
+.feedback-arrow {
+  position: absolute;
+  top: 45%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: white;
+  color: #29459e;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  font-size: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+@media (max-width: 1279px) {
+  .feedback-card {
+    flex-basis: calc((100% - 32px) / 3);
+  }
+}
+
+@media (max-width: 959px) {
+  .feedback-card {
+    flex-basis: calc((100% - 16px) / 2);
+  }
+}
+
+@media (max-width: 599px) {
+  .feedback-card {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feedback-carousel {
+    scroll-behavior: auto;
+  }
 }
 </style>

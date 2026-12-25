@@ -92,8 +92,7 @@
           py-3
           bg-white
         "
-      >
-      </textarea>
+      ></textarea>
 
       <!-- GDPR public -->
       <label

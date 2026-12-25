@@ -1,105 +1,102 @@
+
 <template>
   <section :id="sectionKey" class="py-20">
-    <div class="container mx-auto">
+    <div class="container mx-auto px-4">
 
-      <!-- TITLE -->
       <h2 class="text-3xl font-bold text-center mb-10">
         {{ t('blog.latest') }}
       </h2>
-      <ClientOnly>
-      <!-- LOADING -->
+
       <div v-if="pending" class="text-center text-gray-500">
         {{ t('blog.loading') }}
       </div>
 
-      <!-- ERROR -->
       <div v-else-if="error" class="text-center text-red-500">
         {{ t('blog.error') }}
       </div>
 
-      <!-- EMPTY -->
       <div v-else-if="posts.length === 0" class="text-center text-gray-500">
         {{ t('blog.empty') }}
       </div>
 
-      <!-- CAROUSEL -->
-      <v-carousel
-        v-else
-        height="480"
-        hide-delimiter-background
-        show-arrows
-        cycle
-      >
-        <v-carousel-item
-          v-for="(group, idx) in grouped"
-          :key="idx"
+      <div v-else class="relative">
+
+        <button
+          type="button"
+          class="carousel-arrow left-0"
+          :aria-label="t('$vuetify.carousel.prev') || 'Előző'"
+          @click="scrollCarousel(-1)"
         >
-          <v-row justify="center" align="stretch">
-            <v-col
-              v-for="post in group"
-              :key="post._id"
-              cols="12"
-              md="4"
-            >
-                <v-card class="ma-4 rounded-xl shadow bg-background text-text" outlined>
-                
-                <!-- IMAGE -->
-                <v-img
-                  v-if="post.image"
-                  :src="post.image"
-                  height="170px"
-                  class="rounded-t-xl"
-                />
+          <span aria-hidden="true">‹</span>
+        </button>
 
-                <!-- TITLE -->
-                <v-card-title class="font-bold text-lg">
-                  {{ post.title }}
-                </v-card-title>
+        <div
+          ref="carousel"
+          class="blog-carousel"
+          tabindex="0"
+          aria-label="t('$vuetify.admin.blog.listTitle')"
+        >
+          <article
+            v-for="post in posts"
+            :key="post._id"
+            class="blog-card rounded-xl shadow bg-background text-text"
+          >
+            <img
+              v-if="post.image"
+              :src="post.image"
+              :alt="post.title"
+              loading="lazy"
+              decoding="async"
+              width="400"
+              height="170"
+              class="blog-image"
+            />
 
-                <!-- SUBTITLE -->
-                <v-card-subtitle v-if="post.subtitle">
-                  <v-icon small class="mr-1">mdi-format-quote-close</v-icon>
-                  {{ post.subtitle }}
-                </v-card-subtitle>
+            <div class="p-4 flex flex-col flex-1">
+              <h3 class="font-bold text-lg mb-2">
+                {{ post.title }}
+              </h3>
 
-                <!-- META -->
-                <v-card-subtitle>
-                  <v-icon small class="mr-1">mdi-account</v-icon>
-                  {{ post.author }}
-                  <v-icon small class="ml-4 mr-1">mdi-calendar</v-icon>
+              <p v-if="post.subtitle" class="text-sm text-gray-600 mb-3">
+                {{ post.subtitle }}
+              </p>
+
+              <div class="text-sm text-gray-500 mb-3">
+                <span>{{ post.author }}</span>
+                <span class="mx-2">·</span>
+                <time :datetime="post.date || post.createdAt">
                   {{ formatDate(post.date || post.createdAt) }}
-                </v-card-subtitle>
+                </time>
+              </div>
 
-                <!-- PREVIEW -->
-                <v-card-text>
-                  {{ getPreview(post.content) }}
+              <p class="text-sm flex-1 line-clamp-4">
+                {{ getPreview(post.content) }}
+              </p>
 
-                  <div class="mt-3">
-                    <NuxtLink
-                      :to="`/blog/${post.slug}`"
-                      class="text-blue-600 font-semibold hover:underline"
-                    >
-                      {{ t('blog.readMore') }}
-                    </NuxtLink>
-                  </div>
-                </v-card-text>
-
-              </v-card>
-            </v-col>
-          </v-row>
-        </v-carousel-item>
-      </v-carousel>
-      <template #fallback>
-        <div class="h-[360px] w-full bg-background animate-pulse flex items-center justify-center text-text">
-          Loading content...
+              <NuxtLink
+                :to="`/blog/${post.slug}`"
+                class="text-blue-600 font-semibold hover:underline mt-4"
+              >
+                {{ t('blog.readMore') }}
+              </NuxtLink>
+            </div>
+          </article>
         </div>
-      </template>
-      </ClientOnly>
-      <!-- VIEW ALL BUTTON -->
+
+        <button
+          type="button"
+          class="carousel-arrow right-0"
+          :aria-label="t('$vuetify.carousel.next') || 'Következő'"
+          @click="scrollCarousel(1)"
+        >
+          <span aria-hidden="true">›</span>
+        </button>
+      </div>
+
       <div class="text-center mt-10">
         <NuxtLink
           to="/blog"
-          class="inline-flex items-center text-primary hover:underline text-base font-medium font-semibold"
+          class="inline-flex items-center text-primary hover:underline font-semibold"
         >
           {{ t('blog.viewAll') }}
         </NuxtLink>
@@ -109,70 +106,48 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-const props = defineProps({
+defineProps({
   sectionKey: { type: String, required: true }
 })
 
-
-/* ---------------------------
-   I18N
---------------------------- */
 const { locale, t } = useI18n()
-
-/* ---------------------------
-   RUNTIME CONFIG
---------------------------- */
 const config = useRuntimeConfig()
 const backendBase = config.public.backendBase
 
-/* ---------------------------
-   SSR FETCH BLOG POSTS
---------------------------- */
 const { data, pending, error, refresh } = await useAsyncData(
   () => `blog-posts-${locale.value}`,
-  () =>
-    $fetch(`${backendBase}/posts`, {
-      params: {
-        language: locale.value
-      }
-    })
+  () => $fetch(`${backendBase}/posts`, {
+    params: { language: locale.value }
+  })
 )
 
-/* ---------------------------
-   LANGUAGE CHANGE
---------------------------- */
-watch(locale, () => {
-  refresh()
-})
+watch(locale, () => refresh())
 
-/* ---------------------------
-   POSTS
---------------------------- */
-const posts = computed(() => Array.isArray(data.value) ? data.value : [])
+const posts = computed(() =>
+  Array.isArray(data.value) ? data.value : []
+)
 
-/* ---------------------------
-   RESPONSIVE GROUPING
---------------------------- */
-const isMobile = computed(() => {
-  if (process.server) return false
-  return window.innerWidth < 600
-})
+const carousel = ref(null)
 
-const grouped = computed(() => {
-  const per = isMobile.value ? 1 : 3
-  const result = []
-  for (let i = 0; i < posts.value.length; i += per) {
-    result.push(posts.value.slice(i, i + per))
-  }
-  return result
-})
+function scrollCarousel(direction) {
+  const element = carousel.value
+  if (!element) return
 
-/* ---------------------------
-   HELPERS
---------------------------- */
+  const card = element.querySelector('.blog-card')
+  if (!card) return
+
+  const gap = parseFloat(getComputedStyle(element).columnGap) || 0
+  const distance = card.getBoundingClientRect().width + gap
+
+  element.scrollBy({
+    left: direction * distance,
+    behavior: 'smooth'
+  })
+}
+
 function formatDate(dateStr) {
   if (!dateStr) return ''
   return new Date(dateStr).toLocaleDateString()
@@ -181,11 +156,75 @@ function formatDate(dateStr) {
 function getPreview(text) {
   if (!text) return ''
   const plain = text.replace(/<[^>]+>/g, ' ').trim()
-  const maxLength = 150
-  if (plain.length <= maxLength) {
-    return plain
-  }
-  return plain.slice(0, maxLength) + '...'
+  return plain.length <= 150
+    ? plain
+    : plain.slice(0, 150) + '...'
+}
+</script>
+
+<style scoped>
+.blog-carousel {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding: 12px 4px 20px;
 }
 
-</script>
+.blog-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.blog-card {
+  flex: 0 0 calc((100% - 40px) / 3);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+  overflow: hidden;
+}
+
+.blog-image {
+  width: 100%;
+  height: 170px;
+  object-fit: contain;
+}
+
+.carousel-arrow {
+  position: absolute;
+  top: 45%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: white;
+  color: #29459e;
+  box-shadow: 0 2px 8px rgba(0,0,0,.18);
+  font-size: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+@media (max-width: 959px) {
+  .blog-card {
+    flex-basis: calc((100% - 20px) / 2);
+  }
+}
+
+@media (max-width: 599px) {
+  .blog-card {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blog-carousel {
+    scroll-behavior: auto;
+  }
+}
+</style>

@@ -90,6 +90,9 @@
           <span v-if="lesson.type === 'video'">
             🎥 Videó
           </span>
+          <span v-else-if="lesson.type === 'audio'">
+            🎧 Hanganyag
+          </span>
           <span v-else-if="lesson.type === 'pdf'">
             📄 PDF
           </span>
@@ -142,6 +145,49 @@
                 />
             </div>
             </div>
+        </div>
+
+        <!-- AUDIO -->
+        <div v-else-if="selectedLesson.type === 'audio'">
+          <v-card class="pa-5" variant="outlined">
+            <div class="flex items-center gap-2 mb-4">
+              <v-icon color="primary">
+                mdi-headphones
+              </v-icon>
+              <span class="font-semibold">
+                Hangtananyag
+              </span>
+            </div>
+
+            <div
+              v-if="loadingAudio"
+              class="d-flex justify-center py-6"
+            >
+              <v-progress-circular
+                indeterminate
+                color="primary"
+              />
+            </div>
+
+            <audio
+              v-else-if="secureAudioUrl"
+              :key="selectedLesson.id"
+              :src="secureAudioUrl"
+              controls
+              preload="metadata"
+              class="w-full"
+            >
+              A böngésződ nem támogatja a hanglejátszást.
+            </audio>
+
+            <v-alert
+              v-else
+              type="warning"
+              variant="tonal"
+            >
+              A hanganyag jelenleg nem érhető el.
+            </v-alert>
+          </v-card>
         </div>
 
         <!-- PDF -->
@@ -264,6 +310,8 @@ const props = defineProps({
 // STATEs
 const secureVideoUrl = ref(null)
 const loadingVideo = ref(false)
+const secureAudioUrl = ref(null)
+const loadingAudio = ref(false)
 const selectedLesson = ref(null)
 const progressLoaded = ref(false)
 const loadingProgress = ref(false)
@@ -406,6 +454,60 @@ watch(
     immediate: true
   }
 )
+
+// Watch for secure audio token
+watch(
+  [
+    () => selectedLesson.value?.id,
+    () => props.relevantItems?.[0]?.purchaseId,
+    () => props.relevantItems?.[0]?._id
+  ],
+  async (_values, _oldValues, onCleanup) => {
+    let cancelled = false
+
+    onCleanup(() => {
+      cancelled = true
+    })
+
+    secureAudioUrl.value = null
+    loadingAudio.value = false
+
+    const lesson = selectedLesson.value
+
+    if (!lesson || lesson.type !== 'audio') {
+      return
+    }
+
+    const purchaseItem = props.relevantItems?.[0]
+    if (!purchaseItem) return
+
+    loadingAudio.value = true
+
+    try {
+      const res = await $fetch('/api/user/audio-token', {
+        query: {
+          purchaseId: String(purchaseItem.purchaseId),
+          itemId: String(purchaseItem._id),
+          lessonId: lesson.id
+        }
+      })
+
+      if (cancelled) return
+
+      secureAudioUrl.value = res.url
+    } catch (err) {
+      if (!cancelled) {
+        console.error('Audio token error:', err)
+      }
+    } finally {
+      if (!cancelled) {
+        loadingAudio.value = false
+      }
+    }
+  },
+  { immediate: true }
+)
+
 // watch for leassons progress
 watch(
   () => selectedLesson.value?.id,

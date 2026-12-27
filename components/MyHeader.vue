@@ -72,6 +72,8 @@
       density="compact"
       hide-details
       variant="plain"
+      single-line
+      label="Nyelvválasztás"
       :class="mdAndDown ? 'mx-1' : 'mx-4'"
       :style="{
         maxWidth: mdAndDown ? '75px' : '100px',
@@ -272,6 +274,11 @@ const navigationItems = computed(() => {
       title: t('menu.blog'),
       to: '/blog',
       icon: 'mdi-post-outline'
+    },
+    {
+      title: t('menu.products'),
+      to: '/products',
+      icon: 'mdi-cart-variant'
     }
   ]
 

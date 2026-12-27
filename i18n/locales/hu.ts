@@ -283,7 +283,8 @@ export default defineI18nLocale(async (locale) => {
     deleteAccount: "Fiók törlése",
     deleteAccountConfirm: "Biztosan törlöd a fiókodat?",
     deleteAccountConfirmText: 'A törlés végleges, minden adatod és hozzáférésed megszűnik.',
-    deleteAccountConfirmButton:"Igen, törlöm a fiókomat"
+    deleteAccountConfirmButton:"Igen, törlöm a fiókomat",
+    linkActiveSoon:"A link hamarosan elérhető lesz."
   },
   auth: {
   register: {

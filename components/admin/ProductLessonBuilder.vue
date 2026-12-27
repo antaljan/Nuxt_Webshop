@@ -150,6 +150,17 @@
         variant="outlined"
       />
 
+      <!-- AUDIO -->
+      <v-text-field
+        v-if="lesson.type === 'audio'"
+        v-model="lesson.audioPath"
+        label="Bunny Storage audio fájl útvonala"
+        placeholder="audiofire_jolly-bells_original.mp3"
+        hint="Csak a relatív fájlútvonalat add meg, CDN URL nélkül."
+        persistent-hint
+        variant="outlined"
+      />
+
       <!-- PDF -->
       <div
         v-if="lesson.type === 'pdf'"
@@ -193,6 +204,10 @@ const lessonTypes = [
     value: 'video'
   },
   {
+    title: 'Hanganyag',
+    value: 'audio'
+  },
+  {
     title: 'PDF',
     value: 'pdf'
   },
@@ -232,6 +247,7 @@ function addLesson() {
     title: '',
     type: 'video',
     videoUrl: null,
+    audioPath: null,
     downloadableFiles: [],
     htmlContent: ''
   }
@@ -254,6 +270,7 @@ function onLessonTypeChanged(lesson) {
   lesson.downloadableFiles = []
   lesson.htmlContent = ''
   lesson.videoUrl = null
+  lesson.audioPath = null
 }
 
 // MOVE LESSON UP / DOWN

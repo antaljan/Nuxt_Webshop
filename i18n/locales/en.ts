@@ -278,7 +278,8 @@ export default defineI18nLocale(async (locale) => {
     deleteAccount: "Delete Account",
     deleteAccountConfirm: "Are you sure you want to delete your account?",
     deleteAccountConfirmText: 'The deletion is permanent, and all your data and access will be lost.',
-    deleteAccountConfirmButton:"Yes, delete my account"
+    deleteAccountConfirmButton:"Yes, delete my account",
+    linkActiveSoon:"The link will be available soon."
   },
   auth: {
   register: {

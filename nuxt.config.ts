@@ -1,5 +1,3 @@
-import allGet from "./server/api/booking/all.get"
-
 export default defineNuxtConfig({
   ssr: true,
   devtools: { enabled: true },
@@ -82,7 +80,7 @@ fonts: {
 
   // Rate limiting (DDoS)
     rateLimiter: {
-      tokensPerInterval: 350,
+      tokensPerInterval: 5000,
       interval: 'hour',
     },
     // Request filter (to safe SQL/NoSQL injection)
@@ -153,9 +151,6 @@ fonts: {
           name: 'Antali Gyöngyi Edit',
           content: 'psychology, Life- and business Coaching, transversal skills development '
         }
-      ],
-      script: [
-        { src: 'https://meet.jit.si', defer: true }
       ]
     }
   }

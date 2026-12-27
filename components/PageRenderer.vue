@@ -385,21 +385,23 @@ const sectionKeys = computed(() =>
   ) || []
 )
 
-const { data: contents, refresh } =
-  await useAsyncData(
-    () =>
-      `page-content-${props.page._id}-${locale.value}`,
-    () =>
-      $fetch('/api/content/bulk-load', {
-        method: 'POST',
-        body: {
-          keys: sectionKeys.value,
-          lang: locale.value
-        }
-      })
-  )
+const { data: contents, error: contentError, refresh } = await useAsyncData(
+  `page-content-${props.page._id}-${locale.value}`,
+  () => $fetch('/api/content/bulk-load', {
+    method: 'POST',
+    body: {
+      keys: sectionKeys.value,
+      lang: locale.value
+    }
+  }),
+  {
+    watch: [locale]
+  }
+)
 
-watch(locale, () => refresh())
+if (import.meta.server && contentError.value) {
+  console.error('SSR BULK LOAD ERROR:', contentError.value)
+}
 
 const contentMap = computed(() => {
 

@@ -39,9 +39,29 @@
         class="elevation-1"
       >
         <template #item.actions="{ item }">
-          <v-btn icon="mdi-pencil" size="small" @click="openEditModal(item)" />
-          <v-btn icon="mdi-delete" size="small" color="red" @click="openDeleteModal(item)" />
-        </template>
+  <v-btn
+    icon="mdi-history"
+    size="small"
+    color="info"
+    variant="text"
+    title="Felhasználói előzmények"
+    aria-label="Felhasználói előzmények"
+    @click="openLogs(item)"
+  />
+
+  <v-btn
+    icon="mdi-pencil"
+    size="small"
+    @click="openEditModal(item)"
+  />
+
+  <v-btn
+    icon="mdi-delete"
+    size="small"
+    color="red"
+    @click="openDeleteModal(item)"
+  />
+</template>
       </v-data-table>
     </v-card>
 
@@ -91,6 +111,72 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <!-- USER LOGS DIALOG -->
+<v-dialog v-model="logsDialog" max-width="800" scrollable>
+  <v-card>
+    <v-card-title class="d-flex align-center">
+      <v-icon start color="primary">mdi-history</v-icon>
+      Felhasználói előzmények
+    </v-card-title>
+
+    <v-card-subtitle>
+      {{ logsUserName }}
+    </v-card-subtitle>
+
+    <v-card-text>
+      <div v-if="logsLoading" class="text-center py-6">
+        <v-progress-circular indeterminate color="primary" />
+      </div>
+
+      <v-alert
+        v-else-if="logsError"
+        type="error"
+        variant="tonal"
+      >
+        {{ logsError }}
+      </v-alert>
+
+      <v-alert
+        v-else-if="!userLogs.length"
+        type="info"
+        variant="tonal"
+      >
+        Nincsenek naplózott események.
+      </v-alert>
+
+      <v-table v-else density="comfortable">
+        <thead>
+          <tr>
+            <th>Időpont</th>
+            <th>Esemény</th>
+            <th>Érintett mezők</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="log in userLogs" :key="log._id">
+            <td>{{ formatLogDate(log.timestamp) }}</td>
+            <td>{{ logActionLabel(log.action) }}</td>
+            <td>
+              {{ Array.isArray(log.fields)
+                ? log.fields.join(', ')
+                : '—'
+              }}
+            </td>
+          </tr>
+        </tbody>
+      </v-table>
+    </v-card-text>
+
+    <v-card-actions>
+      <v-spacer />
+      <v-btn variant="text" @click="logsDialog = false">
+        Bezárás
+      </v-btn>
+    </v-card-actions>
+  </v-card>
+</v-dialog>
+
   </v-container>
 </template>
 
@@ -206,4 +292,61 @@ async function deleteUser() {
   deleteDialog.value = false
   await refresh()
 }
+
+// USER LOGS
+const logsDialog = ref(false)
+const logsLoading = ref(false)
+const logsError = ref('')
+const logsUserName = ref('')
+const userLogs = ref([])
+
+async function openLogs(user) {
+  logsDialog.value = true
+  logsLoading.value = true
+  logsError.value = ''
+  userLogs.value = []
+
+  logsUserName.value =
+    `${user.firstname || ''} ${user.name || ''}`.trim()
+
+  try {
+    const result = await $fetch(
+      `/api/admin/users/logs/${user._id}`
+    )
+
+    userLogs.value = Array.isArray(result.logs)
+      ? result.logs
+      : []
+  } catch (err) {
+    console.error('User logs loading failed:', err)
+    logsError.value = 'Nem sikerült betölteni az előzményeket.'
+  } finally {
+    logsLoading.value = false
+  }
+}
+
+function formatLogDate(value) {
+  if (!value) return '—'
+
+  return new Date(value).toLocaleString('hu-HU', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
+function logActionLabel(action) {
+  const labels = {
+    create: 'Regisztráció',
+    login: 'Bejelentkezés',
+    update: 'Adatmódosítás',
+    delete: 'Fióktörlés',
+    psw_reset: 'Jelszó-visszaállítás'
+  }
+
+  return labels[action] || action
+}
+
 </script>

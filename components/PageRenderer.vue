@@ -433,32 +433,15 @@ const contentMap = computed(() => {
 // PROPS BUILDER
 //
 
-function getSectionProps(
-  sec,
-  content
-) {
-
-  const safeContent =
-    content || {}
-
-  if (
-    sec.type === 'Feedback'
-  ) {
-
-    return {
-      content: safeContent,
-      sectionKey: sec.key,
-      ...sec.props
-    }
-
-  }
-
+//
+// PROPS BUILDER
+//
+function getSectionProps(sec, content) {
   return {
-    content: safeContent,
-    sectionKey: sec.key,
-    ...sec.props
+    ...sec.props,
+    content: content || {},
+    sectionKey: sec.key
   }
-
 }
 
 //

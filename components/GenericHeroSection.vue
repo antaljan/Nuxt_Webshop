@@ -269,7 +269,7 @@ watch(
       overlayColor: val.overlayColor || 'rgba(0,0,0,0.4)',
       overlayOpacity: val.overlayOpacity ?? 0.4,
       backgroundPosition: val.backgroundPosition || 'center',
-      height: val.height || 75,
+      height: val.height ?? 75,
       textPosition: val.textPosition || 'center',
       heroFontSize: val.heroFontSize || 48,
       ctaText: val.ctaText || '',
@@ -373,9 +373,6 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
 })
-
-/* READY CHECK */
-const contentReady = computed(() => !!localContent.value.html)
 
 /* font helper */
 function hexToRgb(hex) {

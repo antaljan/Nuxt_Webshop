@@ -165,8 +165,7 @@ const props = defineProps<{
 }>()
 
 const { user } = useAuth()
-const { getSection, updateSection } = useContent()
-
+const { updateSection } = useContent()
 const isAdmin = computed(() => user.value?.role === 'admin')
 
 /* -------------------------------------------------------------
@@ -231,13 +230,8 @@ const coloredWaveSvg = computed(() => {
 /* -------------------------------------------------------------
    TARTALOM BETÖLTÉSE
 ------------------------------------------------------------- */
-const { data: fetchedContent } = await useAsyncData(
-  `content-${props.sectionKey}-${locale.value}`,
-  () => props.content ? Promise.resolve(props.content) : getSection(props.sectionKey, locale.value),
-  { watch: [locale] }
-)
-
-const activeContent = computed(() => props.content || fetchedContent.value)
+// Content is provided by PageRenderer via bulk-load
+const activeContent = computed(() => props.content || null)
 
 watch(activeContent, (newVal) => {
   if (newVal) {
@@ -328,13 +322,11 @@ const brandPaletteColors = computed(() => {
   return [bg, accent, '#ffffff']
 })
 
-const brandTextAndFont = computed(() => {
-  const currentSettings = brandSettings?.value || {}
-  return {
-    textColor: currentSettings.textColor || '#2d3142',
-    fontFamily: currentSettings.fontFamily || 'Inter'
-  }
-})
+const brandTextAndFont = computed(() => ({
+  textColor: brandSettings.value?.textColor || '#2d3142',
+  fontFamily: brandSettings.value?.fontFamily || 'Inter'
+}))
+
 </script>
 
 <style scoped>

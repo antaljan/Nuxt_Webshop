@@ -1,8 +1,7 @@
 <template>
 <section
   :id="sectionKey"
-  class="relative overflow-hidden pt-12"
-  :class="localContent.wave ? 'pb-24' : 'pb-24'"
+  class="relative overflow-hidden pt-12 pb-24"
   :style="{ backgroundColor: localContent.backgroundColor }"
 >
 
@@ -326,14 +325,20 @@
 </section>
 </template>
 <script setup lang="ts">
-import { ref, computed, watch, } from 'vue'
 import {renderHtml} from '@/composables/editor/useHtmlRenderer'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useRuntimeConfig } from '#app'
 import { useBrand } from '@/composables/useBrand'
-import RichTextEditor from '@/components/editor/RichTextEditor.vue'
-import ImageLibraryPicker from '@/components/admin/ImageLibraryPicker.vue'
+import { ref, computed, watch, defineAsyncComponent } from 'vue'
+
+const RichTextEditor = defineAsyncComponent(() =>
+  import('@/components/editor/RichTextEditor.vue')
+)
+
+const ImageLibraryPicker = defineAsyncComponent(() =>
+  import('@/components/admin/ImageLibraryPicker.vue')
+)
 
 
 const { t, locale } = useI18n()
@@ -431,8 +436,8 @@ watch(
         backgroundColor: val.backgroundColor || '#ffffff',
         wave: val.wave || null,
         waveColor: val.waveColor || '#ffffff',
-        reverse: val.reverse || false,
-        imageSize: val.imageSize || 400,
+        reverse: val.reverse ?? false,
+        imageSize: val.imageSize ?? 400,
         ctaText: val.ctaText || '',
         ctaLink: val.ctaLink || '',
         ctaColor:
@@ -560,12 +565,9 @@ const brandPaletteColors = computed(() => {
   return [bg, accent, '#ffffff']
 })
 
-const brandTextAndFont = computed(() => {
-  const currentSettings = brandSettings.value || {}
-  return {
-    textColor: currentSettings.textColor || '#2d3142',
-    fontFamily: currentSettings.fontFamily || 'Inter'
-  }
-})
+const brandTextAndFont = computed(() => ({
+  textColor: brandSettings.value?.textColor || '#2d3142',
+  fontFamily: brandSettings.value?.fontFamily || 'Inter'
+}))
 </script>
 

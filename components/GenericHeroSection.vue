@@ -1,19 +1,19 @@
 <template>
   <section
-    v-if="contentReady"
     :id="sectionKey"
-    class="relative w-full overflow-hidden flex items-center justify-center text-center"
+    class="relative w-full overflow-hidden flex items-center justify-center text-center min-h-[75vh]"
     :style="{ height: heroHeight }"
   >
     <!-- Background image -->
-    <div
-      class="absolute inset-0 bg-cover bg-no-repeat will-change-transform parallax-bg"
-      :style="{
-        backgroundImage: `url(${backgroundUrl})`,
-        backgroundPosition: localContent.backgroundPosition,
-      }"
+    <img
       ref="parallax"
-    ></div>
+      :src="backgroundUrl"
+      alt=""
+      fetchpriority="high"
+      decoding="sync"
+      class="absolute inset-0 w-full h-full object-cover will-change-transform parallax-bg"
+      :style="{ objectPosition: localContent.backgroundPosition }"
+    />
 
     <!-- Overlay -->
     <div
@@ -203,13 +203,17 @@
 
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, defineAsyncComponent  } from 'vue'
 import { useAuth } from '@/composables/useAuth'
 import { useI18n } from 'vue-i18n'
 import { renderHtml } from '@/composables/editor/useHtmlRenderer'
 
-import ImageLibraryPicker from '@/components/admin/ImageLibraryPicker.vue'
-import RichTextEditor from '@/components/editor/RichTextEditor.vue'
+const ImageLibraryPicker = defineAsyncComponent(() =>
+  import('@/components/admin/ImageLibraryPicker.vue')
+)
+const RichTextEditor = defineAsyncComponent(() =>
+  import('@/components/editor/RichTextEditor.vue')
+)
 
 const { t, locale } = useI18n()
 const config = useRuntimeConfig()
@@ -355,16 +359,19 @@ async function saveContent() {
 /* PARALLAX */
 const parallax = ref(null)
 
-onMounted(() => {
-  const handler = () => {
-    if (!parallax.value) return
-    const rect = parallax.value.getBoundingClientRect()
-    const offset = rect.top * -0.3
-    parallax.value.style.transform = `translateY(${offset}px)`
-  }
+const handleScroll = () => {
+  if (!parallax.value) return
+  const rect = parallax.value.getBoundingClientRect()
+  const offset = rect.top * -0.3
+  parallax.value.style.transform = `translateY(${offset}px)`
+}
 
-  window.addEventListener('scroll', handler)
-  onUnmounted(() => window.removeEventListener('scroll', handler))
+onMounted(() => {
+  window.addEventListener('scroll', handleScroll, { passive: true })
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', handleScroll)
 })
 
 /* READY CHECK */

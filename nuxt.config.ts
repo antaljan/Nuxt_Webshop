@@ -66,8 +66,13 @@ fonts: {
 }
 ,
   //security: { enabled: false }
-  security: {
-    headers: false, 
+   security: {
+    headers: false,
+    rateLimiter: false, // vagy: { tokensPerInterval: 5000, interval: 'hour' },
+    requestSizeLimiter: {
+      maxRequestSizeInBytes: 2000000,
+      maxUploadFileRequestInBytes: 20000000,
+    },
     contentSecurityPolicy: {
       'img-src': ["'self'", "data:", "https://antaligyongyi.hu", "https://*.bunny.net"],
       'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://js.stripe.com", "https://meet.jit.si", "https://8x8.vc"],
@@ -77,18 +82,6 @@ fonts: {
       'frame-ancestors': ["'self'"]
     }
   },
-
-  // Rate limiting (DDoS)
-    rateLimiter: {
-      tokensPerInterval: 5000,
-      interval: 'hour',
-    },
-    // Request filter (to safe SQL/NoSQL injection)
-    requestSizeLimiter: {
-      maxRequestSizeInBytes: 2000000,
-      maxUploadFileRequestInBytes: 20000000,
-    },
-  
 
   routeRules: {
     '/api/newsletter/create/save': { security: {xssValidator: false} },

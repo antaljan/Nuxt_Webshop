@@ -1,39 +1,31 @@
 export const useAuth = () => {
-  // A useState megmarad, ez szinkronizálja az állapotot a szerver és kliens között
   const user = useState<any>('user', () => null)
   const loading = useState<boolean>('auth_loading', () => false)
+  const fetched = useState<boolean>('auth_fetched', () => false)
 
   const loggedIn = computed(() => !!user.value)
   const isAdmin = computed(() => user.value?.role === 'admin')
 
-// useAuth.ts
-const fetchUser = async () => {
-  // Ha már van user, és nem kényszerített frissítés, ne csináljunk semmit 
-  // (megakadályozza a villogást és a véletlen nullázást)
-  if (user.value && !process.server) return 
+  const fetchUser = async (force = false) => {
+    // Ha már lefutott a lekérdezés (akár vendégként, akár belépve), vagy épp folyamatban van, nem hívjuk újra
+    if (!force && (fetched.value || loading.value)) return
 
-  loading.value = true
-  try {
-    const headers = useRequestHeaders(['cookie'])
-    const data = await $fetch<any>('/api/auth/me', { headers })
+    loading.value = true
+    try {
+      const headers = import.meta.server ? useRequestHeaders(['cookie']) : undefined
+      const data = await $fetch<any>('/api/auth/me', { headers })
 
-    if (data?.user) {
-      user.value = data.user
-    } else {
-      // Csak akkor nullázzuk, ha a backend kifejezetten mondja (pl. 401)
-      user.value = null
+      user.value = data?.user || null
+      fetched.value = true
+    } catch (err: any) {
+      if (err?.response?.status === 401) {
+        user.value = null
+        fetched.value = true
+      }
+    } finally {
+      loading.value = false
     }
-  } catch (err: any) {
-    // Ha 401 (Unauthorized), akkor tényleg nincs belépve
-    if (err.response?.status === 401) {
-      user.value = null
-    }
-    // Minden más hiba (hálózat, 500) esetén MEGTARTJUK a jelenlegi user-t!
-  } finally {
-    loading.value = false
   }
-}
-
 
   const login = async (email: string, password: string) => {
     loading.value = true
@@ -45,8 +37,9 @@ const fetchUser = async () => {
 
       if (data?.user) {
         user.value = data.user
+        fetched.value = true
       } else {
-        await fetchUser()
+        await fetchUser(true)
       }
       return true
     } catch (e) {
@@ -59,15 +52,16 @@ const fetchUser = async () => {
   const logout = async () => {
     await $fetch('/api/auth/logout', { method: 'POST' })
     user.value = null
+    fetched.value = true
   }
 
-  const register = async (email, password) => {
+  const register = async (email: string, password: string) => {
     try {
-      const data = await $fetch('/api/auth/register', {
+      const data = await $fetch<any>('/api/auth/register', {
         method: 'POST',
         body: { email, password }
       })
-      await fetchUser()
+      await fetchUser(true)
       return data
     } catch (e) {
       throw e

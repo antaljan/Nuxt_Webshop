@@ -1,5 +1,3 @@
-import { ref } from 'vue';
-
 type BrandSettings = {
   primaryColor: string
   backgroundColor: string
@@ -11,35 +9,40 @@ type BrandSettings = {
 }
 
 export function useBrand() {
-  const settings = ref<BrandSettings | null>( null );
-  const loading = ref(false);
-  const error = ref(null);
+  const settings = useState<BrandSettings | null>('brand_settings', () => null)
+  const loading = useState<boolean>('brand_loading', () => false)
+  const error = useState<any>('brand_error', () => null)
+
   // GET brand settings
-  async function loadBrand() {
-    loading.value = true;
+  async function loadBrand(force = false) {
+    if (!force && (settings.value || loading.value)) return
+
+    loading.value = true
+    error.value = null
     try {
-      settings.value = await $fetch('/api/admin/brand');
+      settings.value = await $fetch<BrandSettings>('/api/admin/brand')
     } catch (err) {
-      console.error('Failed to load brand settings:', err);
-      error.value = err;
+      console.error('Failed to load brand settings:', err)
+      error.value = err
     } finally {
-      loading.value = false;
+      loading.value = false
     }
   }
 
   // PUT brand settings
-  async function saveBrand( newSettings: BrandSettings) {
-    loading.value = true;
+  async function saveBrand(newSettings: BrandSettings) {
+    loading.value = true
+    error.value = null
     try {
-      settings.value = await $fetch('/api/admin/brand', {
+      settings.value = await $fetch<BrandSettings>('/api/admin/brand', {
         method: 'PUT',
         body: newSettings
-      });
+      })
     } catch (err) {
-      console.error('Failed to save brand settings:', err);
-      error.value = err;
+      console.error('Failed to save brand settings:', err)
+      error.value = err
     } finally {
-      loading.value = false;
+      loading.value = false
     }
   }
 
@@ -49,5 +52,5 @@ export function useBrand() {
     error,
     loadBrand,
     saveBrand
-  };
+  }
 }

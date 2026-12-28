@@ -25,6 +25,7 @@ export default defineEventHandler(async (event) => {
     return await $fetch(`${config.public.backendBase}/newsletter/save`, {
       method: 'POST',
       body: {
+        title: body.title,
         subject: body.subject,
         language: body.language || "hu",
         blocks: body.blocks

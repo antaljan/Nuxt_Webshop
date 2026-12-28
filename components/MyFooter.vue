@@ -34,7 +34,7 @@
       </div>
       <!--  copy right  -->
       <p class="text-text/70 mt-4">
-        © {{ new Date().getFullYear() }} Antali Gyöngyi Edit — All rights reserved.
+        © {{ new Date().getFullYear() }} Gyöngyi Edit Antali — All rights reserved.
       </p>
     </v-container>
   </v-footer>

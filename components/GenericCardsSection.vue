@@ -51,7 +51,6 @@
   :elevation="
     localContent.elevation
   "
-  class="h-full"
   :style="{
     backgroundColor:
       localContent.cardColor,
@@ -62,6 +61,17 @@
     minHeight:
       cardMinHeight
   }"
+  :link="!card.buttonText?.trim() && !!card.buttonUrl?.trim()"
+  :to="!card.buttonText?.trim() && card.buttonUrl?.trim()
+    ? card.buttonUrl.trim()
+    : undefined"
+  :class="[
+    'h-full',
+    {
+      'cursor-pointer':
+      !card.buttonText?.trim() && !!card.buttonUrl?.trim()
+    }
+  ]"
 >
 
   <!-- TOP IMAGE -->

@@ -246,7 +246,7 @@ const backendBase = config.public.backendBase
 
 // SSR fetch
 const { data, pending, error } = await useAsyncData(
-  `blog-posts-${locale.value}`,
+  'blog-posts',
   () => $fetch(`${backendBase}/posts`, {
     params: { language: locale.value }
   }),

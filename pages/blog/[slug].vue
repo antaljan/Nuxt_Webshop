@@ -84,25 +84,22 @@ import { useI18n } from 'vue-i18n'
 const route = useRoute()
 const { locale, t } = useI18n()
 const blog = useBlog()
-//console.log('ROUTE PARAMS:', route.params)
+
 /* ---------------------------
    SSR FETCH SINGLE POST
 --------------------------- */
-const slug = Array.isArray(route.params.slug)
-  ? route.params.slug[0]
-  : route.params.slug
-//console.log('SLUG:', slug)
-const { data, pending, error, refresh } = await useAsyncData(
-  () => `blog-${slug}-${locale.value}`,
-  () => blog.getPostBySlug(slug)
-)
-
-/* ---------------------------
-   LANGUAGE CHANGE
---------------------------- */
-watch(locale, () => {
-  refresh()
+const slug = computed(() => {
+  const value = route.params.slug
+  return Array.isArray(value) ? value[0] : value
 })
+
+const { data, pending, error } = await useAsyncData(
+  `blog-${slug.value}-${locale.value}`,
+  () => blog.getPostBySlug(slug.value),
+  {
+    watch: [slug, locale]
+  }
+)
 
 /* ---------------------------
    POST
@@ -117,15 +114,7 @@ if (import.meta.server) {
 /* ---------------------------
    likes
 --------------------------- */
-
-const likes = ref(0)
-
-watchEffect(() => {
-
-  likes.value =
-    post.value.likes ?? 0
-
-})
+const likes = computed(() => post.value.likes ?? 0)
 
 /* ---------------------------
    HELPERS
@@ -138,35 +127,66 @@ function formatDate(dateStr) {
 /* ---------------------------
    SEO META
 --------------------------- */
+/* ---------------------------
+   SEO META
+--------------------------- */
 useHead(() => {
   if (error.value || !data.value?._id) {
     return {}
   }
 
   const p = post.value
+
   const url = `https://antaligyongyi.hu${route.path}`
+
+  // Unified description
+  const plainContent = (p.content || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  const description =
+    p.subtitle?.trim() ||
+    plainContent.slice(0, 160)
+
+  const image = p.image || undefined
 
   return {
     title: p.title,
-    link: [{
-      rel: 'canonical',
-      href: url
-    }],
+
+    link: [
+      {
+        rel: 'canonical',
+        href: url
+      }
+    ],
+
     meta: [
-     // Alap description (ha nincs subtitle, használjuk a tartalom 160 karakterét)
+      // Standard SEO
       {
         name: 'description',
-        content: p.subtitle || (p.content ? p.content.replace(/<[^>]+>/g, '').slice(0, 160) : '')
+        content: description
       },
 
       // Open Graph
-      { property: 'og:title', content: p.title },
-      { property: 'og:description', content: p.subtitle },
-      { property: 'og:type', content: 'article' },
-      { property: 'og:image', content: p.image },
-      { property: 'og:url', content: url },
       {
-       property: 'og:locale',
+        property: 'og:title',
+        content: p.title
+      },
+      {
+        property: 'og:description',
+        content: description
+      },
+      {
+        property: 'og:type',
+        content: 'article'
+      },
+      {
+        property: 'og:url',
+        content: url
+      },
+      {
+        property: 'og:locale',
         content:
           locale.value === 'hu' ? 'hu_HU' :
           locale.value === 'en' ? 'en_US' :
@@ -174,28 +194,51 @@ useHead(() => {
       },
 
       // Twitter Card
-      { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'twitter:title', content: p.title },
-      { name: 'twitter:description', content: p.subtitle },
-      { name: 'twitter:image', content: p.image }
+      {
+        name: 'twitter:card',
+        content: 'summary_large_image'
+      },
+      {
+        name: 'twitter:title',
+        content: p.title
+      },
+      {
+        name: 'twitter:description',
+        content: description
+      },
+
+      ...(image
+        ? [
+            {
+              property: 'og:image',
+              content: image
+            },
+            {
+              name: 'twitter:image',
+              content: image
+            }
+          ]
+        : [])
     ],
 
-    // Rich Snippet (Google számára)
     script: [
       {
         type: 'application/ld+json',
-        children: JSON.stringify({
+        innerHTML: JSON.stringify({
           '@context': 'https://schema.org',
           '@type': 'Article',
           headline: p.title,
-          description: p.subtitle,
-          image: [p.image],
+          description,
+          ...(image ? { image: [image] } : {}),
           author: {
             '@type': 'Person',
             name: p.author
           },
           datePublished: p.date || p.createdAt,
-          dateModified: p.updatedAt || p.date || p.createdAt,
+          dateModified:
+            p.updatedAt ||
+            p.date ||
+            p.createdAt,
           mainEntityOfPage: {
             '@type': 'WebPage',
             '@id': url
@@ -208,72 +251,53 @@ useHead(() => {
 
 // Like post function
 async function likePost() {
-
   try {
-
-const result = await $fetch(
-  '/api/blog/like',
-  {
-    method: 'POST',
-    body: {
-      id: post.value._id
-    }
-  }
-)
-
-likes.value = result.likes
-
+    const result = await $fetch('/api/blog/like',
+      {
+        method: 'POST',
+        body: {
+          id: post.value._id
+        }
+      }
+    )
     if (data.value) {
-     data.value.likes = result.likes
+      data.value = {
+        ...data.value,
+        likes: result.likes
+      }
     }
-
     } catch (err) {
-
       console.error(
         'Like error',
        err
      )
-
   }
-
 }
 
 // share post function
 async function sharePost() {
-
   const url =
     window.location.href
-
   try {
-
     if (navigator.share) {
-
       await navigator.share({
         title: post.value.title,
         url
       })
-
       return
-
     }
-
     await navigator.clipboard.writeText(
       url
     )
-
     alert(
       'Link a vágólapra másolva.'
     )
-
   } catch (err) {
-
     console.error(
       'Share error',
       err
     )
-
   }
-
 }
 </script>
 

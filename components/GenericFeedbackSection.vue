@@ -297,7 +297,6 @@ const submitFeedback = async () => {
   background: white;
   color: #2d3142;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-  scroll-snap-align: start;
   overflow: hidden;
 }
 

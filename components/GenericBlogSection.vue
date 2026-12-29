@@ -343,8 +343,7 @@ function cancelEdit() {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  scroll-snap-align: start;
-  overflow: hidden;
+   overflow: hidden;
 }
 
 .blog-image {

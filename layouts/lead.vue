@@ -6,6 +6,20 @@ import BrandThemeUpdater from '~/components/BrandThemeUpdater.vue'
 
 import { useAuth } from '@/composables/useAuth'
 import { useBrand } from '@/composables/useBrand'
+import { useI18n } from 'vue-i18n'
+import { computed } from 'vue'
+
+
+/* -----------------------------------------
+   HTML LANGUAGE ATTRIBUTE (SEO / SSR)
+----------------------------------------- */
+const { locale } = useI18n()
+
+useHead({
+  htmlAttrs: {
+    lang: computed(() => locale.value)
+  }
+})
 
 const { settings, loadBrand } = useBrand()
 const { user, loggedIn, isAdmin, fetchUser } = useAuth()

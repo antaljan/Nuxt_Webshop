@@ -11,6 +11,17 @@ import { useI18n } from 'vue-i18n'
 import { computed, ref, onMounted, watchEffect } from 'vue'
 
 /* -----------------------------------------
+   HTML LANGUAGE ATTRIBUTE (SEO / SSR)
+----------------------------------------- */
+const { locale } = useI18n()
+
+useHead({
+  htmlAttrs: {
+    lang: computed(() => locale.value)
+  }
+})
+
+/* -----------------------------------------
    LOAD BRAND + USER (SSR SAFE)
 ----------------------------------------- */
 const { settings, loadBrand } = useBrand()

@@ -1,4 +1,5 @@
 <template>
+    <NuxtLayout :name="selectedLayout">
 
   <div v-if="pending">
     Betöltés...
@@ -13,7 +14,7 @@
     :page="page"
     :is-admin="isAdmin"
   />
-
+  </NuxtLayout>
 </template>
 
 <script setup>
@@ -73,6 +74,16 @@ const { data, pending, error } = await useAsyncData(
 )
 
 const page = computed(() => data.value?.item)
+
+const selectedLayout = computed(() => {
+  return ['landing', 'leadmagnet'].includes(page.value?.pageType)
+    ? 'lead'
+    : 'default'
+})
+
+definePageMeta({
+  layout: false
+})
 
 // Preserve server-side 404 behavior.
 if (import.meta.server) {

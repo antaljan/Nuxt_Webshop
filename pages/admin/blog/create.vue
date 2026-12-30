@@ -123,6 +123,13 @@ import ImageLibraryPicker from '@/components/admin/ImageLibraryPicker.vue'
     i18n & AUTH
 --------------------------- */
 const { locale } = useI18n()
+const resolvedLanguage = computed(() => {
+  const language = locale.value?.toLowerCase()
+
+  return ['hu', 'de', 'en'].includes(language)
+    ? language
+    : 'hu'
+})
 const { isAdmin, loggedIn } = useAuth()
 const route = useRoute()
 const router = useRouter()
@@ -179,11 +186,20 @@ function generateSlug() {
 }
 
 async function savePost() {
-  if (!valid.value) return
-
   const finalPayload = {
     ...post,
-    language: locale.value
+    language: resolvedLanguage.value
+  }
+
+  // Required fields
+  if (
+    !finalPayload.title?.trim() ||
+    !finalPayload.author?.trim() ||
+    !finalPayload.date ||
+    !finalPayload.content?.trim()
+  ) {
+    alert('Kérlek, töltsd ki az összes kötelező mezőt!')
+    return
   }
 
   try {
@@ -192,10 +208,19 @@ async function savePost() {
     } else {
       await blog.createPost(finalPayload)
     }
-    router.push('/admin/blog')
+
+    await router.push('/admin/blog')
   } catch (error) {
-    console.error("Error saving post:", error.data || error)
-    alert("Mentési hiba! Ellenőrizd a konzolt.")
+    console.error(
+      '[BLOG SAVE ERROR]',
+      error?.data || error
+    )
+
+    alert(
+      error?.data?.message ||
+      error?.data?.error ||
+      'Mentési hiba történt!'
+    )
   }
 }
 </script>
